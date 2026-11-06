@@ -1,0 +1,249 @@
+% Pre-ambulo
+\documentclass[a4paper, 12pt]{abnt}
+
+\usepackage{hyperref} 
+\usepackage[brazilian, english]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{dsfont}
+\usepackage{amssymb,amsmath}
+\usepackage{multirow}
+\usepackage[alf]{abntex2cite}
+\usepackage[pdftex]{color, graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{colortbl}
+\usepackage{url}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{tikz}
+\usetikzlibrary{decorations.pathreplacing}
+
+% Cores e estilo das figuras de registros (exemplo lift)
+\definecolor{rioOrange}{HTML}{C17F24}
+\definecolor{rioOrangeFill}{HTML}{FBF0DF}
+\definecolor{rioBlue}{HTML}{2F5B8C}
+\definecolor{rioBlueFill}{HTML}{E2EBF5}
+\definecolor{rioLink}{HTML}{7A7A7A}
+\definecolor{clearsylightgray}{HTML}{EFEFEF}
+\tikzset{riolbl/.style={text=black!75}}
+
+\lstnewenvironment{Termsnippet}[1][]{%
+    \lstset{language={}, frame=single, numbers=none, framerule=0.3pt,
+            basicstyle=\ttfamily\small, columns=fullflexible, #1}%
+}{}
+
+\lstnewenvironment{Bsnippet}[1][]{%
+    \lstset{language=B, frame=single, numbers=none, framerule=0.3pt,
+            basicstyle=\ttfamily\small, breaklines=true,
+            breakatwhitespace=false, #1}%
+}{}
+
+\renewcommand{\lstlistingname}{Código}
+
+\lstdefinelanguage{B}{
+    morekeywords={
+        MACHINE, IMPLEMENTATION, REFINEMENT, REFINES,
+        SEES, USES, INCLUDES, EXTENDS, PROMOTES, IMPORTS,
+        SETS, CONSTANTS, ABSTRACT_CONSTANTS, PROPERTIES,
+        VARIABLES, ABSTRACT_VARIABLES, CONCRETE_VARIABLES,
+        INVARIANT, ASSERTIONS, INITIALISATION, VALUES,
+        OPERATIONS, LOCAL_OPERATIONS,
+        BEGIN, END, PRE, THEN, ELSE, ELSIF, IF, WHILE, DO,
+        VAR, IN, CHOICE, OR, ANY, WHERE, CASE, OF, EITHER,
+        SELECT, WHEN, SKIP, ASSERT, LET, BE,
+        bool, TRUE, FALSE, NAT, NAT1, INT, INTEGER,
+        STRUE, SFALSE
+    },
+    sensitive=true,
+    morecomment=[l]{//},
+    morecomment=[s]{/*}{*/},
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\bfseries\color{blue!60!black},
+    commentstyle=\itshape\color{gray!70!black},
+    stringstyle=\color{orange!70!black},
+    showstringspaces=false,
+    breaklines=true,
+    breakatwhitespace=false,
+    tabsize=4,
+    columns=fullflexible,
+    frame=single,
+    framesep=3pt,
+    xleftmargin=3pt,
+    xrightmargin=3pt
+    % literate=
+    %     {<--}{{$\leftarrow$}}2
+    %     {:=}{{$:=$}}1
+    %     {=>}{{$\Rightarrow$}}1
+    %     {<=>}{{$\Leftrightarrow$}}1
+    %     {!}{{$\forall$}}1
+    %     {\#}{{$\exists$}}1
+    %     {&}{{$\wedge$}}1
+    %     {\%}{{$\lambda$}}1
+    %     {||}{{$\parallel$}}1
+}
+
+% Desativa warnings do hyperref por causa do travessão nos títulos de seções de Anexo e Apêndice
+\pdfstringdefDisableCommands{%
+  \def\ABNTtravessao{--}
+}
+
+% Redefinicao de instrucoes
+\floatname{algorithm}{Algoritmo}
+\renewcommand{\algorithmicrequire}{\textbf{Entrada:}}
+\renewcommand{\algorithmicensure}{\textbf{Saída:}}
+\renewcommand{\algorithmicend}{\textbf{fim}}
+\renewcommand{\algorithmicif}{\textbf{se}}
+\renewcommand{\algorithmicthen}{\textbf{então}}
+\renewcommand{\algorithmicelse}{\textbf{senão}}
+\renewcommand{\algorithmicfor}{\textbf{para}}
+\renewcommand{\algorithmicforall}{\textbf{para todo}}
+\renewcommand{\algorithmicdo}{\textbf{faça}}
+\renewcommand{\algorithmicwhile}{\textbf{enquanto}}
+\renewcommand{\algorithmicloop}{\textbf{loop}}
+\renewcommand{\algorithmicrepeat}{\textbf{repetir}}
+\renewcommand{\algorithmicuntil}{\textbf{até que}}
+\renewcommand{\algorithmiccomment}[1]{\% #1}
+
+
+% Definicao da lista de simbolos
+% \simb[entrada na lista de simbolos]{simbolo}:
+% Escreve o simbolo no texto e uma entrada na lista de simbolos.
+% Se o parametro opcional e omitido, usa-se o parametro obrigatorio.
+\newcommand{\simb}[2][]
+{%
+	\ifthenelse{\equal{#1}{}}
+	{\addcontentsline{los}{simbolo}{#2}}
+	{\addcontentsline{los}{simbolo}{#1}}#2
+}
+% Para aceitar comandos com @ (at) no nome
+\makeatletter 
+% \listadesimbolos: comando que imprime a lista de simbolos
+\newcommand{\listadesimbolos}
+{
+	\pretextualchapter{List of Symbols}
+	{\setlength{\parindent}{0cm}
+	\@starttoc{los}}
+}
+% Como a entrada sera impressa
+\newcommand\l@simbolo[2]{\par #1}
+\makeatother
+
+
+% Definicao da lista de abreviaturas e siglas
+% \abrv[entrada na lista de simbolos]{abreviatura}:
+% Escreve a sigla/abreviatura no texto e uma entrada na lista de abreviaturas e siglas.
+% Se o parametro opcional e omitido, usa-se o parametro obrigatorio.
+\newcommand{\abrv}[2][]
+{%
+	\ifthenelse{\equal{#1}{}}
+	{\addcontentsline{loab}{abreviatura}{#2}}
+	{\addcontentsline{loab}{abreviatura}{#1}}#2
+}
+% Para aceitar comandos com @ (at) no nome
+\makeatletter 
+% \listadeabreviaturas: comando que imprime a lista de abreviaturas e siglas
+\newcommand{\listadeabreviaturas}
+{
+	\pretextualchapter{List of Abbreviations}
+	{\setlength{\parindent}{0cm}
+	\@starttoc{loab}}
+}
+% Como a entrada sera impressa
+\newcommand\l@abreviatura[2]{\par #1}
+\makeatother
+
+
+% \listofalgorithms: comando que imprime a lista de algoritmos
+\renewcommand{\listalgorithmname}{Lista de algoritmos}
+
+
+% Hifenização de palavras feita de forma incorreta pelo LaTeX
+\hyphenation{PYTHON}
+
+
+% Inicio do documento
+\begin{document}
+
+	\frenchspacing
+	
+	% Capa (arquivo Includes/Capa.tex)
+	\include{Includes/Capa}
+
+	% Folha de rosto (arquivo Includes/FolhaRosto.tex)
+	\include{Includes/FolhaRosto}	
+	
+	% Folha de aprovacao (arquivo Includes/FolhaAprovacao.tex)
+	% \include{Includes/FolhaAprovacao}	
+	
+	% Dedicatoria (arquivo Includes/Dedicatoria.tex)
+	% \include{Includes/Dedicatoria}
+	
+	% Agradecimentos (arquivo Includes/Agradecimentos.tex)
+	% \include{Includes/Agradecimentos}
+   
+   % Epigrafe (arquivo Includes/Epigrafe.tex)
+	% \include{Includes/Epigrafe}
+	
+	% Resumo em língua vernacula (arquivo Includes/Resumo.tex)
+	\include{Includes/Resumo}
+	
+	% Abstract, resumo em língua estrangeira (arquivo Include/Abstract.tex)
+	\include{Includes/Abstract}
+	
+	% Lista de figuras
+	% \listoffigures
+
+	% Lista de tabelas
+	% \listoftables
+	
+	% Lista de abreviaturas e siglas
+	% \listadeabreviaturas
+	
+	% Lista de símbolos
+	% \listadesimbolos
+	
+	% Lista de algoritmos (se houver)
+	% Devem ser incluídos os pacotes algorithm e algorithmic
+	% \listofalgorithms
+	
+	% Sumário
+	\sumario
+
+	% Parte central do trabalho, englobando os capítulos que constituem o mesmo
+	% Os referidos capítulos devem ser organizados dentro do diretório "Capítulos"
+
+	% Capitulo 1: Introdução (arquivo Includes/Introducao.tex)
+	\include{Capitulos/Introducao}
+	
+	% Capitulo 2: Segundo capítulo (arquivo Includes/Capitulo2.tex)
+	\include{Capitulos/Capitulo2}
+	
+	% Capitulo 3: Terceiro capítulo (arquivo Includes/Capitulo3.tex)
+	\include{Capitulos/Capitulo3}
+	
+	% Capitulo 4: Quarto capítulo (arquivo Includes/Capitulo4.tex)
+	\include{Capitulos/Capitulo4}
+	
+	% Capitulo 5: Quinto capítulo (arquivo Includes/Capitulo5.tex)
+	% \include{Capitulos/Capitulo5}
+		
+	% Consideracoes finais
+	% \include{Capitulos/Consideracoes}
+	
+	% Bibliografia (arquivo Capitulos/Referencias.bib)
+	\bibliography{Capitulos/Referencias}
+	\bibliographystyle{abnt-alf-en}
+	
+	% Apêndice A (arquivo Includes/ApendiceA)
+	% \include{Capitulos/ApendiceA}
+	
+	% Anexo A (arquivo Includes/AnexoA)
+	% \include{Capitulos/AnexoA}
+	
+	% Página em branco
+	\newpage
+
+\end{document}

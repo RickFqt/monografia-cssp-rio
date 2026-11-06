@@ -1,0 +1,371 @@
+% Capítulo 2
+\chapter{Background}
+
+
+
+
+\section{Safety-critical systems}
+\label{sec:safety-critical}
+
+\begin{quote}
+``Safety-critical systems are those systems whose failure could result in loss of life,
+significant property damage or damage to the environment. [...] If the failure of a system could
+lead to consequences that are determined to be unacceptable, then the system is
+safety-critical'' \cite[p.~547]{knight2002}.
+\end{quote}
+
+Safety is not the same as reliability. A reliable system fails rarely, while a safe system is one
+whose failures do not lead to hazardous consequences \cite{leveson2011}. A common way of
+achieving safety is to make the system \emph{fail-safe}: when a fault is detected, it moves to a
+\emph{safe state}, a state in which no hazard can arise, such as a train stopped or a signal set
+to red, even if this means interrupting its service. Where stopping is not acceptable, the system
+must instead be \emph{fault-tolerant}, continuing to provide its service despite the failure of
+some of its components.
+
+Both approaches rely on detecting errors, which in turn relies on redundancy and
+diversity. \emph{Redundancy} is the intentional duplication of critical components, so that the
+failure of one of them can be detected, or masked, by the others. It protects well against
+physical faults, such as a component that breaks, but not against development faults:
+identical copies of a component share the same design errors, and may fail together.
+\emph{Diversity} addresses this limit by implementing the same function through separate
+designs and implementations, so that a development fault in one of them is unlikely to
+be repeated in the others \cite{avizienis2004}. In practice, this can mean different
+hardware, different algorithms or different compilation paths.
+
+The development of safety-critical systems is regulated by standards, which define not only the
+expected behavior of the system, but also the process by which it is developed and the evidence
+required to show that it is safe. The generic standard for electrical, electronic and
+programmable systems is IEC~61508 \cite{iec61508}. It defines four \emph{Safety
+Integrity Levels} (SIL), from SIL1 to SIL4, each associated with a target for the risk reduction a
+safety function must provide. SIL4 is the most demanding level, and the one targeted by the
+platform presented in Section~\ref{sec:cssp}.
+
+
+
+\section{The B method}
+\label{sec:b-method}
+
+The B method is a formal method for software development, introduced by Jean-Raymond Abrial
+\cite{abrial1996}. A development in B starts from an abstract specification and reaches
+executable code through successive refinements, each step being justified by proof. The code
+obtained in this way is correct by construction with respect to its specification, with the
+effort of verification being spent on proof.
+
+\subsection{Abstract machines}
+\label{subsec:b-machines}
+
+The unit of specification is the \emph{abstract machine}, which encapsulates a state and the
+operations that act on it. A machine is organized in clauses, of which the following are commonly used:
+
+\begin{itemize}
+    \item \texttt{CONSTANTS} and \texttt{PROPERTIES} declare constants and the predicates assumed
+        about them;
+    \item \texttt{ASSERTIONS} states predicates that must follow from the properties and the
+        invariant, and that can then be used as lemmas in other proofs;
+    \item \texttt{VARIABLES} and \texttt{INVARIANT} declare the state and the predicate that every
+        reachable state must satisfy, which includes at least the typing of the variables;
+    \item \texttt{INITIALISATION} and \texttt{OPERATIONS} define how the state is established and
+        how it may be changed;
+    \item \texttt{SEES} gives read access to the constants and variables of another machine.
+\end{itemize}
+
+The behavior of the initialisation and of the operations is described by \emph{generalized
+substitutions}. Since a
+specification says what an operation must achieve without fixing how, some of these substitutions
+are non-deterministic: they describe a set of acceptable final states, from which a refinement
+later chooses.
+
+\begin{table}[htb]
+    \centering
+    \caption{Examples of generalized substitutions.}
+    \label{tab:b-substitutions}
+    \begin{tabular}{lp{9cm}}
+        \toprule
+        Substitution & Meaning \\
+        \midrule
+        \texttt{x := E} & \texttt{x} takes the value of the expression \texttt{E} \\
+        \texttt{S || T} & \texttt{S} and \texttt{T} are applied simultaneously, both reading the
+            state before the substitution \\
+        \texttt{x :: E} & \texttt{x} takes any value of the set \texttt{E} \\
+        \texttt{x :( P )} & \texttt{x} takes any value that satisfies the predicate \texttt{P}
+            (\emph{becomes such that}). Inside \texttt{P}, \texttt{x\$0} denotes the value of
+            \texttt{x} before the substitution \\
+        \texttt{PRE P THEN S END} & \texttt{S} is applied under the precondition \texttt{P},
+            which the caller must guarantee \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Refinement and implementation}
+\label{subsec:b-refinement}
+
+A machine is made concrete by \emph{refinement}. A refinement keeps the interface of the machine
+it refines and replaces its state and substitutions by more concrete ones, reducing
+non-determinism. The last step of a refinement chain is the \emph{implementation}, whose
+executable part is written in B0, the subset of B that can be translated into a programming
+language. B0 only admits concrete data types and deterministic, sequential constructs, such as
+assignment, sequencing (\texttt{;}), \texttt{IF}, \texttt{WHILE}, local variables
+and operation calls. Of the substitutions of Table~\ref{tab:b-substitutions}, only assignment
+remains available in B0: the simultaneous, non-deterministic and precondition substitutions are
+not. An implementation also gives a value to each concrete constant and deferred set of the
+machine, in its \texttt{VALUES} clause.
+
+An implementation may also declare \emph{local operations}: their specification, given in the
+\texttt{LOCAL\_OPERATIONS} clause, may use the substitutions of
+Table~\ref{tab:b-substitutions}, while their body, given in the \texttt{OPERATIONS} clause, is
+written in B0 and must be proved to refine that specification.
+
+Abstract machines, refinements and implementations are collectively called \emph{components}.
+
+\subsection{Proof obligations}
+\label{subsec:b-proof-obligations}
+
+The consistency of a development is established by \emph{proof obligations}, predicates derived
+systematically from the components, each of which has to be proved. They cover, for instance, that:
+
+\begin{itemize}
+    \item the initialisation establishes the invariant;
+    \item each operation, called under its precondition, preserves the invariant;
+    \item each assertion follows from the properties and the invariant;
+    \item each operation of a refinement or implementation behaves as allowed by the operation it
+        refines;
+    \item the values given to the constants in an implementation satisfy the properties declared
+        for them.
+\end{itemize}
+
+
+
+\section{Atelier B}
+\label{sec:atelier-b}
+
+Atelier B is the tool developed by CLEARSY to support the B method \cite{atelierb}. It organizes
+the components of a development into a project and applies to each of them a sequence of
+steps:
+
+\begin{itemize}
+    \item \emph{type checking}, which verifies the syntax and the typing of the component;
+    \item \emph{B0 checking}, which verifies that an implementation only uses constructs
+        translatable into code;
+    \item \emph{proof obligation generation};
+    \item \emph{proof}, first by the automatic prover, which can be run at increasing levels of
+        strength, and then, for the obligations it leaves open, by the interactive prover, in
+        which the user guides the proof;
+    \item \emph{translation} of the implementations into C.
+\end{itemize}
+
+The state of a project is summarized in its \emph{status table}, shown in
+Figure~\ref{fig:status-table}, with one row per component. For each component, the table shows whether type checking
+succeeded, whether the proof obligations were generated, the number of proof obligations, how
+many of them are proved and how many remain unproved, and whether the component passed the B0
+check, which is only meaningful for implementations. A summary of the whole project, with the total
+number of obligations, the number still unproved and the percentage proved, is shown above the
+table. A component is fully proved when no obligation remains unproved.
+
+\begin{figure}[htb]
+    \centering
+    \includegraphics[width=.85\textwidth]{Imagens/status-table.png}
+    \caption{Status table of a project of the CLEARSY Safety Platform, generated from the
+        configuration of \texttt{Test\_io\_extension}, a reference project of CSSP-RIO
+        (Section~\ref{sec:cssp-rio}). The summary of the project, in the title of the window,
+        reports 110 proof obligations, 100\% proved.}
+    \label{fig:status-table}
+\end{figure}
+
+The guarantees provided by the tool are bounded by what is written in B. The
+translator and the compiler that follow it are outside the scope of the proof.
+
+\section{CLEARSY Safety Platform}
+\label{sec:cssp}
+
+The CLEARSY Safety Platform (CSSP) is a software and hardware platform for the development and
+execution of safety-critical applications up to SIL4 \cite{lecomte2020}. It combines an
+integrated development environment, built on Atelier~B, with an electronic board that executes
+the resulting program under continuous verification. From the point of view of its use, it is a
+generic Programmable Logic Controller (PLC), ``an industrial digital computer which has been
+ruggedized and adapted for the control of any activity that requires high reliability control and
+ease of programming and process fault diagnosis'' \cite[p.~2]{lecomte2020}, able to perform
+command and control over inputs and outputs.
+
+The platform is made available for education and prototyping as the starter kit SK0, a board
+that provides three digital inputs and two digital outputs. SK0 follows the architecture
+described below and is programmed with the same development environment as the industrial
+version of the platform, but its electronics do not comply with SIL3 or SIL4 requirements
+\cite{cssphandbook}.
+
+\subsection{Architecture and safety principles}
+\label{subsec:cssp-architecture}
+
+The safety of the platform rests on the redundancy and diversity discussed in
+Section~\ref{sec:safety-critical}, applied to both hardware and software. The board hosts two
+identical PIC32 microcontrollers. From the B implementation of the application, two binaries are
+produced by two different toolchains \cite{lecomte2020}:
+
+\begin{itemize}
+    \item \emph{binary1}, obtained with a compiler developed by CLEARSY, which translates the B
+        model into MIPS assembly and then into a HEX\footnote{Intel HEX is a file format that conveys binary information in ASCII text, commonly used
+to program microcontrollers.} file \cite[p.~10]{lecomte2020};
+    \item \emph{binary2}, obtained by translating the B model into C with the Atelier~B code
+        generator, and compiling the result with GCC into another HEX file
+        \cite[p.~9]{lecomte2020}.
+\end{itemize}
+
+Both binaries implement the same function, but are expected to consist of different sequences of
+instructions, since they come from different toolchains. They are linked with a sequencer, which
+reads the inputs, executes binary1 and then binary2, and sets the outputs, and with a safety
+library, which performs the verifications. The resulting program is loaded on both
+microcontrollers, so that four instances of the same function are executed, two on each
+microcontroller.
+
+During execution, the memory of the two binaries is compared on every cycle, the memory of the
+two microcontrollers is compared at least every 50~ms, and the physical state of the outputs is
+regularly compared with the state commanded by the program. ``If the verification fails, the
+board enters panic mode, deactivates its outputs and enters an infinite loop doing nothing''
+\cite[p.~7]{lecomte2020}. Only a hard reset takes the board out of this mode. The platform is
+therefore fail-safe: its safe state is the one in which no output is powered, and any divergence
+among the four instances leads to it. These mechanisms are built into the platform and cannot be
+altered by the developer of the application.
+
+\subsection{Programming model}
+\label{subsec:cssp-programming}
+
+An application for the platform is a cyclic function. On every cycle, the inputs are read, a
+computation is performed, and the outputs are set. The steps that read the inputs and set the
+outputs are fixed, and only the computation is written by the developer. There is no operating
+system, no interrupt and no predefined cycle time: the cycle is repeated as fast as possible. The
+state of the application is kept from one cycle to the next in the variables of the model.
+
+A project is created from the configuration of the board, that is, the number and the names of
+its inputs and outputs, and is populated with the components it requires
+\cite{cssphandbook}. Four of them are written by the developer:
+
+\begin{itemize}
+    \item \texttt{user\_ctx} and its implementation \texttt{user\_ctx\_i}, which declare the
+        constants of the application and give them their values;
+    \item \texttt{logic} and its implementation \texttt{logic\_i}, which specify and implement
+        the operation \texttt{user\_logic}, the computation performed on every cycle.
+\end{itemize}
+
+The other components are generated from the configuration or supplied by the platform. Among
+them, \texttt{inputs} and \texttt{outputs} read and write the state of the board,
+\texttt{g\_types} declares the available types, such as \texttt{uint8\_t} and \texttt{uint16\_t},
+\texttt{io\_constants} declares the two values an input or an output may take, \texttt{IO\_ON} and
+\texttt{IO\_OFF}, and \texttt{g\_operators} declares arithmetic and bitwise operators. Some of
+these components are \emph{basic machines}: their specification is written in B, so that the
+application can use them and be proved, but their implementation is provided by the platform
+instead of being written in B. As seen in Section~\ref{subsec:b-proof-obligations}, what such a
+machine states about itself is assumed by the proof.
+
+The development then follows the B method: the specification and the implementation are written,
+the proof obligations are discharged, and the program is built and loaded on the board.
+
+\subsection{The simulator}
+\label{subsec:cssp-simulator}
+
+The development environment includes a software simulator of the SK0 board, which runs the
+application on the development computer and makes it possible to exercise it quickly, without
+the physical board.
+
+The simulator window, shown in Figure~\ref{fig:sk0-simulator}, has two parts. On the left, a
+picture of the SK0 board displays the state of its local inputs and outputs: the three inputs,
+labelled I1 to I3, at the bottom of the board, each with a switch that can be clicked to change
+its value, and the two outputs, O1 and O2, at the top. A lit (orange) LED next to an input or
+output indicates the value \texttt{IO\_ON}, and an unlit one \texttt{IO\_OFF}. On the right, a
+pane lists the current value of the variables of the model, updated on every cycle.
+
+\begin{figure}[htb]
+    \centering
+    \includegraphics[width=.85\textwidth]{Imagens/sk0-emulator.png}
+    \caption{The SK0 simulator running \texttt{Test\_io\_extension}, a reference project of
+        CSSP-RIO: the simulated board on the left, and the variables of the model on the right.}
+    \label{fig:sk0-simulator}
+\end{figure}
+
+The simulator executes the B model, and not the platform, which leads to several differences
+with respect to the board, such as:
+
+\begin{itemize}
+    \item a single instance of the program is executed. Only the C translation of the model is
+        compiled and run, once. There is no binary1, no second microcontroller, no
+        cross-verification and no safety library, and hence no panic mode: a program that would
+        make the board enter panic mode may run normally in the simulator;
+    \item the \texttt{INITIALISATION} of the application is not executed, so the variables do not
+        receive the initial values given in the model;
+    \item the cycle is not repeated as fast as possible, as on the board, but at intervals of more
+        than 50~ms.
+\end{itemize}
+
+What is observed in the simulator is therefore evidence about the behavior of the model, and not
+about the safety mechanisms of the platform.
+
+\subsection{Inputs and outputs}
+\label{subsec:cssp-io}
+
+The inputs and outputs of the platform are digital, each of them holding one of the two values
+\texttt{IO\_ON} and \texttt{IO\_OFF}. In the B model, they are nevertheless not booleans, but
+8-bit values of type \texttt{uint8\_t} \cite[p.~42]{cssphandbook}: \texttt{io\_constants}
+declares \texttt{IO\_ON} and \texttt{IO\_OFF} as two constants of this type, and only states that
+they are different. A variable holding the state of an input may therefore, as far as the proof
+is concerned, hold any other value of \texttt{uint8\_t}.
+
+SK0 offers three inputs and two outputs. This is enough to learn the
+method, but it limits the systems that can be modeled. A second starter kit, SK1, offers 20
+inputs and 8 outputs, and several SK0 boards can be connected through their serial bus to share
+their inputs and outputs, but this configuration is not supported and breaks the safety
+principles of the platform \cite{cssphandbook}. The extension presented in the next section
+addresses this limit in a different way, by adding inputs and outputs that are exchanged with
+other programs instead of being wired to the board.
+
+ 
+
+\section{The remote I/O extension}
+\label{sec:cssp-rio}
+
+CSSP-RIO (Remote I/O for the CLEARSY Safety Platform) extends the input and output capability of
+the SK0 simulator \cite{cssprio}. Besides its local inputs and outputs, a project can declare up
+to 64 external inputs and 64 external outputs, which are exchanged with programs running outside
+the simulator. Unlike the local ones, which are \texttt{uint8\_t} values restricted to
+\texttt{IO\_ON} and \texttt{IO\_OFF}, external inputs and outputs are \texttt{uint16\_t} values,
+and may carry any number from 0 to 65535.
+
+From the point of view of the B model, an external input or output is used like a local one. Both
+are declared in the configuration from which the project is created, and both appear in the
+generated components: each input is read through its own operation, and each output is a
+variable of \texttt{logic} written by the generated \texttt{outputs} component. The application
+is specified, implemented and proved as described in Section~\ref{sec:cssp}. In the simulator,
+external inputs and outputs are listed in the variables pane alongside the local ones, as in
+Figure~\ref{fig:sk0-simulator}, where the project declares eight external inputs
+(\texttt{EXT\_I1} to \texttt{EXT\_I8}) and eight external outputs (\texttt{EXT\_O1} to
+\texttt{EXT\_O8}). Unlike the local ones, they have no representation on the picture of the
+board.
+
+Figure~\ref{fig:cssp-rio-architecture} shows the three kinds of processes involved, all running
+on the same machine and communicating over TCP. The \emph{network adapter} holds the register
+bank, with one register per external input or output, and routes the values it receives. The
+simulator exchanges the whole set of external values with the adapter once per cycle: it
+publishes the outputs computed in the cycle and collects the inputs for the next one. The
+\emph{devices} are the external programs that produce the inputs and consume the outputs.
+
+\begin{figure}[htb]
+    \centering
+    \includegraphics[width=\textwidth]{Imagens/runtime-simulator.png}
+    \caption{Processes of CSSP-RIO: the simulator, the network adapter and the devices
+        \cite{cssprio}.}
+    \label{fig:cssp-rio-architecture}
+\end{figure}
+
+A device attaches to an input or an output through a \emph{binding}: a connection to the adapter
+that names one input or output and declares a role, \emph{producer} for an input or
+\emph{consumer} for an output. A device may hold several bindings, in either direction. The
+adapter accepts a single producer binding per input at a time, and any number of consumer
+bindings per output. An input with no producer holds the value 0, and a consumer receives the
+current value of its output as soon as it is bound.
+
+Two properties of this design matter when writing an application. First, each binding is
+independent: a device that produces several inputs writes them one at a time, while the simulator
+reads all of them at once, so a cycle may observe some inputs already updated and others not
+yet. Second, the exchanges are neither authenticated nor verified. The adapter and the devices
+are outside the B model and outside its proof, and whatever arrives through an external input
+has to be treated by the application as untrusted.
+
+At the time of writing, CSSP-RIO works with the simulator only, and all the limits listed in
+Section~\ref{subsec:cssp-simulator} apply.

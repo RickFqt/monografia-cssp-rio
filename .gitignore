@@ -1,0 +1,19 @@
+# Arquivos gerados pela compilação do LaTeX.
+# O Monografia.pdf fica de fora desta lista de propósito: ele é versionado
+# para que a versão atual possa ser lida direto no GitHub.
+*.aux
+*.log
+*.toc
+*.lof
+*.lot
+*.loa
+*.loab
+*.los
+*.out
+*.blg
+*.bbl
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.tcp
+*.tps
