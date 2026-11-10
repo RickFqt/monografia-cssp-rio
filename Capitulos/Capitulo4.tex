@@ -43,9 +43,68 @@ four values, the safety function recomputes the relation and considers it satisf
 A frame is only accepted, that is, has its values published on the outputs consumed by other
 processes, when the relation holds for both words. Any other frame is rejected: the outputs
 already published are left unchanged, and each new rejected frame is counted once.
-Table~\ref{tab:xor-link-exemplo} shows a concrete case, with \texttt{LINK\_KEY = 0x5A5A} and the
-measurement \texttt{0x0001E240} (123456 in decimal), in which both words satisfy the guard
-relation and the frame is accepted.
+Figure~\ref{fig:xor-link-overview} shows the whole exchange for the measurement 123456. The
+sender splits it into two words and computes their guards, the safety function checks the guard
+relation, and the reader displays what the safety function publishes.
+
+\begin{figure}[H]
+    \centering
+    \resizebox{\linewidth}{!}{%
+    \begin{tikzpicture}[x=1cm,y=1cm,
+        every node/.append style={font=\linespread{1}\fontsize{10}{12}\selectfont},
+        sm/.style={minimum width=2.9cm, text width=2.7cm, minimum height=1.15cm},
+        lblL/.style={riolbl, font=\linespread{1}\fontsize{9}{11}\selectfont}]
+        % sender side
+        \node[rioO, sm, minimum height=2.75cm] (m) at (0,0)
+            {\RioBoxL{measurement}{32 bits\\[1mm]\texttt{123\,456}\\\texttt{0x0001E240}}};
+        \node[rioO, sm] (wh) at (3.6,0.8) {\RioBoxL{high word}{\texttt{0x0001}}};
+        \node[rioO, sm] (wl) at (3.6,-0.8) {\RioBoxL{low word}{\texttt{0xE240}}};
+        \node[rioO, sm] (gh) at (7.2,0.8) {\RioBoxL{high guard}{\texttt{0x5A5B}}};
+        \node[rioO, sm] (gl) at (7.2,-0.8) {\RioBoxL{low guard}{\texttt{0xB81A}}};
+        \draw[riolink, -{Stealth[length=5pt]}] (m.east) -- ++(0.35,0) |- (wh.west);
+        \draw[riolink, -{Stealth[length=5pt]}] (m.east) -- ++(0.35,0) |- (wl.west);
+        \draw[riolink, -{Stealth[length=5pt]}] (wh) -- (gh);
+        \draw[riolink, -{Stealth[length=5pt]}] (wl) -- (gl);
+        \node[lblL] at ($(wh.north)!0.5!(gh.north)+(0,0.3)$)
+            {\texttt{guard = word XOR LINK\_KEY}};
+        \node[riogroup=rioOrange, fit=(m)(wh)(gl), inner ysep=16pt] (snd) {};
+        \node[riolabel=rioOrange, font=\linespread{1}\fontsize{9.5}{11}\selectfont\bfseries]
+            at (snd.north west) {SENDER};
+        \node[lblL, anchor=north west] at (snd.south west) {\texttt{LINK\_KEY = 0x5A5A}};
+        % model side
+        \node[rioB, minimum width=3.6cm, text width=3.4cm, minimum height=2.3cm] (f)
+            at (13.7,0.75) {\RioBoxL{safety function}{for both words:\\[1mm]%
+            \texttt{word XOR guard}\\\texttt{= LINK\_KEY} ?}};
+        \node[riogroup=rioBlue, fit=(f), inner ysep=10pt] (mod) {};
+        \node[riolabel=rioBlue, font=\linespread{1}\fontsize{9.5}{11}\selectfont\bfseries]
+            at (mod.north west) {B MODEL};
+        \draw[riobig, -{Stealth[length=7pt]}] (snd.east |- f) --
+            node[lblL, above] {words + guards} (mod.west |- f);
+        % outcomes, below the model
+        \node[rio, draw=green!50!black, fill=green!8, minimum width=2.7cm, text width=2.5cm,
+            minimum height=1.15cm] (ok) at (12.25,-1.9)
+            {\RioBoxL{yes}{measurement published}};
+        \node[rio, draw=red!60!black, fill=red!6, minimum width=2.7cm, text width=2.5cm,
+            minimum height=1.15cm] (ko) at (15.15,-1.9) {\RioBoxL{no}{rejected,\\counted}};
+        \draw[riolink, -{Stealth[length=5pt]}] (mod.south) -- ++(0,-0.25) -| (ok.north);
+        \draw[riolink, -{Stealth[length=5pt]}] (mod.south) -- ++(0,-0.25) -| (ko.north);
+        % reader: receives the result, whatever it is
+        \node[rioO, sm] (rd) at (7.2,-3.45) {\RioBoxL{reader}{displays the result}};
+        \node[riogroup=rioOrange, fit=(rd), inner ysep=8pt] (rdg) {};
+        \node[riolabel=rioOrange, font=\linespread{1}\fontsize{9.5}{11}\selectfont\bfseries,
+            anchor=south east, xshift=-4pt] at (rdg.north west |- rd.north) {READER};
+        \draw[riolink] (ok.south) -- (ok.south |- rd);
+        \draw[riolink] (ko.south) -- (ko.south |- rd);
+        \draw[riobig, -{Stealth[length=7pt]}] (ko.south |- rd) -- (rdg.east |- rd);
+    \end{tikzpicture}}
+    \caption{Overview of the \texttt{xor\_link} example, for the measurement 123456. The sender
+        transmits each word with its guard, and the safety function in the B model publishes the
+        measurement only when both words satisfy the guard relation.}
+    \label{fig:xor-link-overview}
+\end{figure}
+
+Table~\ref{tab:xor-link-exemplo} details the check for this measurement, in which both words
+satisfy the guard relation and the frame is accepted.
 
 \begin{table}[htb]
     \centering
@@ -1779,16 +1838,27 @@ motor is only commanded while the door is closed, as P1 and P3 require.
 
 \textbf{Landing calls.} With the cabin stopped at floor 7, an up call is made at floor 2 and a
 down call at floor 1. Both lamps light in the panel, and the corresponding triangles in the
-shaft, and the cabin descends, as in Figure~\ref{fig:lift-exec-up-2-down-1}. The order in which
-the calls are served is not the order of the floors. Going down, the cabin passes floor 2 without
-stopping, since its call is in the opposite direction and a call is still pending further down.
-It serves floor 1 first, and only then reverses and climbs back to floor 2.
+shaft, and the cabin descends, as in Figure~\ref{fig:lift-exec-up-2-down-1}(a). The order in
+which the calls are served is not the order of the floors. Going down, the cabin passes floor 2
+without stopping, since its call is in the opposite direction and a call is still pending further
+down. It serves floor 1 first, as in Figure~\ref{fig:lift-exec-up-2-down-1}(b), where the down
+call of floor 1 is cleared while the up call of floor 2 is still pending. Only then does the
+cabin reverse and climb back to floor 2.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{Imagens/lift/elevator-and-panel-up-2-down-1.png}
-    \caption{The cabin descending from floor 7, with an up call at floor 2 and a down call at
-        floor 1 pending.}
+    \begin{minipage}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Imagens/lift/elevator-and-panel-up-2-down-1.png}\\[2pt]
+        {\small (a) Descending from floor 7}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Imagens/lift/elevator-and-panel-1-door-open.png}\\[2pt]
+        {\small (b) At floor 1, the door open}
+    \end{minipage}
+    \caption{The landing calls, with an up call at floor 2 and a down call at floor 1. The cabin
+        serves floor 1 first.}
     \label{fig:lift-exec-up-2-down-1}
 \end{figure}
 
@@ -1796,16 +1866,26 @@ It serves floor 1 first, and only then reverses and climbs back to floor 2.
 \texttt{door\_cmd} becomes \texttt{OPEN}, the door is jammed in \texttt{lift.py}. The door stops
 half open, so that it reports neither closed nor open. The controller keeps commanding it open,
 and, after \texttt{T\_DOOR\_OPEN\_MS}, the door watchdog reports \texttt{STATUS\_DOOR\_FAULT}, as
-in Figure~\ref{fig:lift-exec-door-jammed}. When the door is released, it finishes opening and the
-lift resumes its service, but the status keeps reporting the fault. It only changes when the
-controller is disabled and enabled again: it becomes \texttt{STATUS\_HOMING}, and then
-\texttt{STATUS\_NORMAL} once the cabin is back at floor 0.
+in Figure~\ref{fig:lift-exec-door-jammed}(a). When the door is released, it finishes opening and
+the lift resumes its service, but the status keeps reporting the fault, as in
+Figure~\ref{fig:lift-exec-door-jammed}(b), where the door has completed its cycle and is closed
+again. The status only changes when the controller is disabled and enabled again. It then
+becomes \texttt{STATUS\_HOMING}, and \texttt{STATUS\_NORMAL} once the cabin is back at floor 0.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=.75\textwidth]{Imagens/lift/elevator-door-jammed.png}
-    \caption{The door jammed half open at floor 2: commanded open, it reports neither closed nor
-        open, and the status is \texttt{STATUS\_DOOR\_FAULT}.}
+    \begin{minipage}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Imagens/lift/elevator-door-jammed.png}\\[2pt]
+        {\small (a) The door jammed half open}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Imagens/lift/elevator-door-released.png}\\[2pt]
+        {\small (b) The door released, closed again}
+    \end{minipage}
+    \caption{The jammed door at floor 2. The status reports \texttt{STATUS\_DOOR\_FAULT} while
+        the door is jammed, and still after it is released.}
     \label{fig:lift-exec-door-jammed}
 \end{figure}
 
@@ -1813,18 +1893,29 @@ controller is disabled and enabled again: it becomes \texttt{STATUS\_HOMING}, an
 \texttt{lift.py} while the cabin is moving. The cabin stops between two floors, with
 \texttt{cabin\_floor} no longer changing, while the motor is still commanded. After
 \texttt{T\_MOVE\_MS}, \texttt{safety\_gate} stops the motor, as P6 requires, and the status
-becomes \texttt{STATUS\_MOTION\_FAULT}, as in Figure~\ref{fig:lift-exec-motor-jammed}. Since the
-call is still pending, the motor is commanded again on the next cycle, with its watchdog reset,
-and stopped again after another \texttt{T\_MOVE\_MS}. As long as the motor is jammed,
-\texttt{motor\_cmd} thus alternates between the direction of the call and \texttt{MOTOR\_STOP}.
-When the motor is released, the cabin completes its trip, and the status behaves as for the door:
-the fault is reported until the controller is disabled and enabled again.
+becomes \texttt{STATUS\_MOTION\_FAULT}, as in Figure~\ref{fig:lift-exec-motor-jammed}(a). Since
+the call is still pending, the motor is commanded again on the next cycle, with its watchdog
+reset, as in Figure~\ref{fig:lift-exec-motor-jammed}(b), and stopped again after another
+\texttt{T\_MOVE\_MS}. As long as the motor is jammed, \texttt{motor\_cmd} thus alternates between
+the direction of the call and \texttt{MOTOR\_STOP}. When the motor is released, the cabin
+completes its trip, but the fault is still reported until the controller is disabled and enabled
+again.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=.75\textwidth]{Imagens/lift/elevator-motor-jammed.png}
-    \caption{The motor jammed between floors 5 and 6, during a trip to floor 10: the status is
-        \texttt{STATUS\_MOTION\_FAULT}.}
+    \begin{minipage}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Imagens/lift/elevator-motor-jammed-stop.png}\\[2pt]
+        {\small (a) The motor stopped by the watchdog}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Imagens/lift/elevator-motor-jammed.png}\\[2pt]
+        {\small (b) The motor commanded again}
+    \end{minipage}
+    \caption{The motor jammed between floors 5 and 6, during a trip to floor 10. The status is
+        \texttt{STATUS\_MOTION\_FAULT}, and the motor command alternates between
+        \texttt{MOTOR\_STOP} and \texttt{MOTOR\_UP}.}
     \label{fig:lift-exec-motor-jammed}
 \end{figure}
 
@@ -1837,33 +1928,50 @@ all the bits as sent, the lift behaves exactly as in variant A: the homing and t
 the calls are the same.
 
 \textbf{One altered bit.} A call is made far enough for the trip to take a few seconds, and,
-while the cabin is moving, a single bit of one button word is inverted in the panel, a data bit
-or a complement bit, but not both, and left inverted. The word then fails its check on every
-cycle. A single invalid word is ignored by design, but after \texttt{T\_LINK\_MS} of
-uninterrupted failure, the controller enters the degraded mode and reports
-\texttt{STATUS\_LINK\_FAULT}. The cabin continues to the next landing, stops there, opens the
-door and keeps it open, as in Figure~\ref{fig:lift-exec-link-fault}, where the call at floor 8
-is left pending.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{Imagens/lift/elevator-and-panel-link-fault.png}
-    \caption{The degraded mode: with the data bit of \emph{Hold} inverted in
-        \texttt{btn\_word\_3}, the cabin has stopped at floor 7 with the door open, and the status
-        is \texttt{STATUS\_LINK\_FAULT}.}
-    \label{fig:lift-exec-link-fault}
-\end{figure}
+while the cabin is moving, a single bit of one button word is left inverted in the panel. The word then fails its check on every
+cycle. A single invalid word is ignored by design, so the lift at first keeps serving its call
+with \texttt{STATUS\_NORMAL}, as in Figure~\ref{fig:lift-exec-link-fault}(a). After
+\texttt{T\_LINK\_MS} of uninterrupted failure, the controller enters the degraded mode and
+reports \texttt{STATUS\_LINK\_FAULT}. The cabin continues to the next landing, stops there,
+opens the door and keeps it open, as in Figure~\ref{fig:lift-exec-link-fault}(b), where the call
+at floor 8 is left pending.
 
 Restoring the bit does not bring the lift back into service, and this is the difference with the
 faults of the plant. After a jammed door or motor is released, the lift serves again at once, and
 only the status remains to be cleared. In the degraded mode, the controller no longer starts any
-trip, so \texttt{motor\_cmd} stays at \texttt{MOTOR\_STOP} even with every word valid again.
-Disabling and enabling the controller, which starts a new homing, is then the only way of
-putting the lift back into service.
+trip, so \texttt{motor\_cmd} stays at \texttt{MOTOR\_STOP} even with every word valid again, as
+in Figure~\ref{fig:lift-exec-link-fault}(c). Disabling and enabling the controller, which starts
+a new homing, is then the only way of putting the lift back into service.
 
-\textbf{The same bit altered in the data and in the complement.} With the controller disabled,
-the two bits of \emph{Close} in \texttt{btn\_word\_4}, the data bit and the complement bit, are
-both inverted, and the controller is enabled again. The lift then serves its calls with
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Imagens/lift/elevator-and-panel-link-bit-flipped.png}\\[2pt]
+        {\small (a) The bit inverted, the cabin still moving}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Imagens/lift/elevator-and-panel-link-fault.png}\\[2pt]
+        {\small (b) The degraded mode, at floor 7}
+    \end{minipage}
+
+    \vspace{0.4cm}
+
+    \begin{minipage}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Imagens/lift/elevator-and-panel-link-restored.png}\\[2pt]
+        {\small (c) The bit restored, still degraded}
+    \end{minipage}
+    \caption{The data bit of \emph{Hold} inverted in \texttt{btn\_word\_3}, during a trip to
+        floor 8. The controller only enters the degraded mode after \texttt{T\_LINK\_MS}, and
+        stays in it after the bit is restored.}
+    \label{fig:lift-exec-link-fault}
+\end{figure}
+
+\textbf{The same bit altered in the data and in the complement.} The two bits of \emph{Close} in
+\texttt{btn\_word\_4}, the data bit and the complement bit, are both inverted. The lift then
+serves its calls with
 \texttt{controller\_status} at \texttt{STATUS\_NORMAL}, as in
 Figure~\ref{fig:lift-exec-both-bits}, and no fault is ever reported. The only visible symptom is
 the door: every time it opens, it starts closing at once, without any dwell, as if \emph{Close}
@@ -1949,3 +2057,55 @@ eight signals rather than sixteen.
 
 \subsection{Discussion and limits}
 \label{subsec:lift-discussion}
+
+The limits of this example concern what the proved properties guarantee, what the check of
+variant B can detect, and what lies between the model and the plant.
+
+The eight properties of Section~\ref{subsubsec:lift-specification} are all safety properties.
+Each of them states that a dangerous combination of values never occurs, and none of them states
+that something useful eventually happens. A controller that never commands anything satisfies
+all of them, since none of their premises would ever hold. The proof therefore does not show that
+a pending call is served, that the cabin reaches a floor, or that the homing ends at floor 0.
+These are liveness properties, and they rest here on the scenarios of
+Section~\ref{subsec:lift-execution}, not on proof. The organization of the implementation makes
+this division explicit. The properties hold because of the two gates alone, and nothing in the
+proof depends on the algorithm that proposes the commands.
+
+The properties are also about commands, not about motion. P3 guarantees that the door is only
+commanded open when it is safe to do so, but whether the door actually opens, or the motor
+actually stops, depends on the plant. In this example, the plant is simulated by
+\texttt{lift.py}, and its correct behavior is an assumption, not something the model can verify.
+
+Nothing about the communication between the model and the plant is proved either. Each property
+relates the commands of a cycle to the inputs sampled in that same cycle. Between the moment a
+sensor is sampled and the moment the resulting command reaches the plant, the cycle of the
+emulator, the exchange with the adapter and the delivery to the device all take time. Consider a
+cabin that enters the alignment zone while still moving. In that cycle, the model commands the
+motor to stop and the door to open, as P3 allows, since \texttt{cabin\_aligned} was read as
+\texttt{IO\_ON}. Until both commands reach the plant, however, the cabin keeps moving, and if it
+leaves the alignment zone in the meantime, the plant stops it and opens the door away from the
+landing. The simulated lift avoids this situation only because its alignment zone is wider than
+the distance the cabin travels during one control cycle (Section~\ref{subsubsec:lift-device-lift}).
+This is a choice in the design of the plant and an assumption on the timing of the whole system,
+and neither is covered by the proof.
+
+The controller also trusts its sensors completely, in both variants. P1, P3 and P8 are stated over
+the sampled values of \texttt{door\_closed} and \texttt{cabin\_aligned}, so a sensor that
+reports a wrong value defeats them without the model noticing. In variant B, only
+the buttons are checked. This is what makes the degraded mode safe, since the cabin can still
+rely on its position to stop at a landing, but it also means that the check protects the comfort
+functions and not the ones safety depends on. The example also has no load sensor and no light
+curtain, so nothing prevents the door from closing on a passenger.
+
+The check of variant B detects any word whose two halves disagree, but not a corruption that
+alters the same position in both halves, as shown in Figure~\ref{fig:lift-exec-both-bits}. As
+with the guard of \texttt{xor\_link} (Section~\ref{subsec:xor-link-discussao}), it provides
+integrity against accidental corruption, not authentication.
+
+Finally, the proof of P7 does not depend on the check being correct. P7 states that the
+controller enters the degraded mode once the link has failed for \texttt{T\_LINK\_MS}, not that a
+corrupted word is detected. Some of the operators the check relies on, such as the bitwise
+\emph{and} and \emph{not}, are only declared in \texttt{g\_operators}, without any definition.
+Unlike in \texttt{xor\_link} (Section~\ref{subsec:xor-link-campanha}), no property of these
+operators is assumed in the model, and none was tested exhaustively. That a corrupted word is
+actually detected rests only on the scenarios of Section~\ref{subsubsec:lift-exec-b}.

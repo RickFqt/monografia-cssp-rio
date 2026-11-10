@@ -19,7 +19,43 @@
 \usepackage{algorithm}
 \usepackage{algorithmic}
 \usepackage{tikz}
-\usetikzlibrary{decorations.pathreplacing}
+\usetikzlibrary{decorations.pathreplacing, fit, arrows.meta, shapes.multipart, calc}
+
+% Cores e estilos dos diagramas da plataforma (Capitulo 2)
+\definecolor{clearsyblue}{HTML}{3D7CC9}
+\definecolor{clearsybluefill}{HTML}{EAF2FB}
+\definecolor{clearsyorange}{HTML}{F28C28}
+\definecolor{clearsyorangefill}{HTML}{FDEBD9}
+\definecolor{clearsygray}{HTML}{5F5F5F}
+\definecolor{clearsygrayfill}{HTML}{E4E4E4}
+\definecolor{clearsylink}{HTML}{1F4E79}
+\tikzset{
+    box/.style={draw=clearsyblue, fill=clearsybluefill, rounded corners=2pt, align=center,
+        inner sep=4pt, line width=0.6pt, font=\linespread{1}\small},
+    boxB/.style={box, draw=clearsyorange, fill=clearsyorangefill, line width=1pt},
+    boxG/.style={box, draw=clearsygray!50, fill=clearsygrayfill, text=black!75},
+    group/.style={draw=#1, rounded corners=4pt, line width=0.8pt, inner sep=6pt},
+    grouplabel/.style={anchor=south west, font=\small\bfseries, inner sep=1pt, yshift=1pt},
+    link/.style={-{Stealth[length=4pt]}, draw=clearsylink, line width=0.7pt},
+    biglink/.style={{Stealth[length=5pt]}-{Stealth[length=5pt]}, draw=clearsylink,
+        line width=1.1pt},
+    lbl/.style={font=\linespread{1}\footnotesize, align=center, text=clearsylink},
+    comp/.style={draw, font=\linespread{1}\footnotesize\ttfamily, inner xsep=5pt,
+        inner ysep=3pt},
+    compsys/.style={draw=green!45!black, fill=green!22},
+    compdev/.style={draw=clearsyorange!90!black, fill=clearsyorange!40, line width=1pt}
+}
+
+% \Comp[sys|dev]{nome}{posicao}{maquina}{implementacao}: um componente B, com a
+% implementacao numa segunda linha quando houver.
+\newcommand{\Comp}[5][sys]{%
+    \if\relax\detokenize{#5}\relax
+        \node[comp, comp#1] (#2) at (#3) {#4};
+    \else
+        \node[comp, comp#1, rectangle split, rectangle split parts=2] (#2) at (#3)
+            {#4\nodepart{two}#5};
+    \fi
+}
 
 % Cores e estilo das figuras de registros (exemplo lift)
 \definecolor{rioOrange}{HTML}{C17F24}
@@ -28,7 +64,18 @@
 \definecolor{rioBlueFill}{HTML}{E2EBF5}
 \definecolor{rioLink}{HTML}{7A7A7A}
 \definecolor{clearsylightgray}{HTML}{EFEFEF}
-\tikzset{riolbl/.style={text=black!75}}
+\tikzset{
+    riolbl/.style={text=black!75},
+    rio/.style={draw, rounded corners=3pt, align=center, line width=0.8pt, inner sep=4pt},
+    rioO/.style={rio, draw=rioOrange, fill=rioOrangeFill},
+    rioB/.style={rio, draw=rioBlue, fill=rioBlueFill},
+    riogroup/.style={draw=#1, dashed, rounded corners=6pt, line width=0.8pt, inner sep=8pt},
+    riolabel/.style={text=#1, anchor=south west, inner sep=1pt, yshift=2pt},
+    riolink/.style={draw=rioLink, line width=0.8pt},
+    riobig/.style={draw=rioLink, line width=1.5pt}
+}
+% \RioBoxL{titulo}{corpo}: titulo em negrito e corpo em cinza, numa caixa dos diagramas
+\newcommand{\RioBoxL}[2]{\textbf{#1}\\{\color{black!70}#2}}
 
 \lstnewenvironment{Termsnippet}[1][]{%
     \lstset{language={}, frame=single, numbers=none, framerule=0.3pt,

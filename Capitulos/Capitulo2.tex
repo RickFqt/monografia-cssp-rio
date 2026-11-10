@@ -214,7 +214,48 @@ instructions, since they come from different toolchains. They are linked with a 
 reads the inputs, executes binary1 and then binary2, and sets the outputs, and with a safety
 library, which performs the verifications. The resulting program is loaded on both
 microcontrollers, so that four instances of the same function are executed, two on each
-microcontroller.
+microcontroller. Figure~\ref{fig:cssp-architecture} summarizes this chain, from the proved B
+implementation to the four instances executed on the board, together with the comparisons
+described next.
+
+\begin{figure}[H]
+    \centering
+    \resizebox{\linewidth}{!}{%
+    \begin{tikzpicture}[x=1cm,y=1cm]
+        \node[boxB, minimum height=1.0cm, text width=2.7cm] (imp) at (0,0)
+            {proved B\\implementation};
+        \node[box, text width=2.5cm] (c1) at (3.5,1.05) {CLEARSY\\compiler};
+        \node[box, text width=2.5cm] (c2) at (3.5,-1.05) {C translator\\+ GCC};
+        \node[boxB, text width=1.5cm] (b1) at (6.8,1.05) {binary1};
+        \node[boxB, text width=1.5cm] (b2) at (6.8,-1.05) {binary2};
+        \node[boxG, text width=2.8cm, font=\linespread{1}\footnotesize,
+            execute at begin node={\hyphenpenalty=10000}] (seq) at (6.8,0)
+            {+ sequencer and\\safety library};
+        \node[group=clearsygray, fit=(b1)(b2)(seq)] (prog) {};
+        \node[grouplabel, text=clearsygray] at (prog.north west) {program};
+        \draw[link] (imp.east) -- (1.85,0) |- (c1.west);
+        \draw[link] (imp.east) -- (1.85,0) |- (c2.west);
+        \draw[link] (c1) -- (b1);
+        \draw[link] (c2) -- (b2);
+        % the two microcontrollers
+        \foreach \u/\y/\n in {1/1.15/A, 2/-1.15/B} {
+            \node[boxB, text width=1.3cm] (x1\n) at (10.5,\y) {binary1};
+            \node[boxB, text width=1.3cm] (x2\n) at (13.9,\y) {binary2};
+            \draw[biglink] (x1\n) -- node[lbl, above] {every cycle} (x2\n);
+            \node[group=clearsyblue, fit=(x1\n)(x2\n), inner ysep=8pt] (mc\n) {};
+            \node[grouplabel, text=clearsyblue] at (mc\n.north west) {$\mu$C \u};
+        }
+        \draw[biglink] (mcA.south) -- node[lbl, right] {cross-comparison\\(at most 50~ms)}
+            (mcB.north);
+        \draw[link] (prog.east) -- (9.2,0) |- (mcA.west);
+        \draw[link] (prog.east) -- (9.2,0) |- (mcB.west);
+    \end{tikzpicture}}
+    \caption{From the B implementation to its execution on the board: two binaries, produced
+        by two different toolchains, are executed on each of the two microcontrollers, and
+        compared on every cycle and across microcontrollers. Based on
+        \citeonline[p.~7]{lecomte2020}.}
+    \label{fig:cssp-architecture}
+\end{figure}
 
 During execution, the memory of the two binaries is compared on every cycle, the memory of the
 two microcontrollers is compared at least every 50~ms, and the physical state of the outputs is
@@ -245,8 +286,49 @@ its inputs and outputs, and is populated with the components it requires
         the operation \texttt{user\_logic}, the computation performed on every cycle.
 \end{itemize}
 
-The other components are generated from the configuration or supplied by the platform. Among
-them, \texttt{inputs} and \texttt{outputs} read and write the state of the board,
+The other components are supplied by the platform, and must not be modified.
+Figure~\ref{fig:cssp-components} shows all the components of a project, in two parts. Five of
+them make up the \emph{model of the function}. At its root,
+\texttt{user\_component} contains the operation executed on every cycle, which reads the inputs,
+calls \texttt{user\_logic} and writes the outputs. It relies on \texttt{user\_ctx} and
+\texttt{logic}, and on \texttt{inputs} and \texttt{outputs}, which read and write the state of
+the board \cite[p.~61--64]{cssphandbook}.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[x=1cm,y=1cm]
+        % the model of the application
+        \Comp{uc}{4.35,0}{user\_component}{user\_component\_i}
+        \Comp[dev]{ctx}{0,-1.6}{user\_ctx}{user\_ctx\_i}
+        \Comp{in}{2.9,-1.6}{inputs}{inputs\_i}
+        \Comp[dev]{lg}{5.8,-1.6}{logic}{logic\_i}
+        \Comp{out}{8.7,-1.6}{outputs}{outputs\_i}
+        \foreach \n in {ctx,in,lg,out} \draw (uc.south) -- (\n.north);
+        \node[font=\linespread{1}\small\bfseries, text=clearsyorange!85!black] (lab)
+            at (2.9,-3.0) {written by the developer};
+        \draw[-{Stealth[length=6pt]}, line width=1.2pt, clearsyorange] (lab.west) -| (ctx.south);
+        \draw[-{Stealth[length=6pt]}, line width=1.2pt, clearsyorange] (lab.east) -| (lg.south);
+        % the components of the platform
+        \Comp{a}{0.4,-4.3}{g\_types}{g\_types\_i}
+        \Comp{b}{4.4,-4.3}{g\_operators}{}
+        \Comp{c}{8.4,-4.3}{io\_constants}{}
+        \Comp{d}{0.4,-5.55}{g\_standard\_types}{}
+        \Comp{e}{4.4,-5.55}{lchip\_configuration}{}
+        \Comp{f}{8.4,-5.55}{lchip\_interface}{}
+        \Comp{g}{0.4,-6.6}{safety\_variables}{}
+        \Comp{h}{4.4,-6.6}{user\_configuration}{user\_configuration\_i}
+        \draw (a.south) -- (d.north);
+        \node[font=\linespread{1}\small\bfseries, text=green!30!black] at (4.4,-7.7)
+            {interface with the safety library};
+    \end{tikzpicture}
+    \caption{The components of a project of the CLEARSY Safety Platform, in its two parts: above,
+        the model of the function, of which only \texttt{user\_ctx} and \texttt{logic} are
+        written by the developer; below, the interface with the safety library. Based on
+        \citeonline[p.~61]{cssphandbook}.}
+    \label{fig:cssp-components}
+\end{figure}
+
+The other components form the \emph{interface with the safety library}. Among them,
 \texttt{g\_types} declares the available types, such as \texttt{uint8\_t} and \texttt{uint16\_t},
 \texttt{io\_constants} declares the two values an input or an output may take, \texttt{IO\_ON} and
 \texttt{IO\_OFF}, and \texttt{g\_operators} declares arithmetic and bitwise operators. Some of
