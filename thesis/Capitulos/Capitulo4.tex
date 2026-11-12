@@ -891,28 +891,28 @@ depend on.
 \label{subsec:lift-overview}
 
 The \texttt{lift} example is a controller for an elevator. It is a larger application than the
-previous one, with a structured state and several operating modes, and it uses the extension on
-a much larger scale: in its first variant, 71 external inputs and outputs, against 7 in
-\texttt{xor\_link}. It also shows how a safety function can keep operating safely when part of
-what it receives can no longer be trusted.
+previous one, with a structured state and several operating modes. It also uses the extension on
+a much larger scale, with 71 external inputs and outputs in its first variant, against 7 in
+\texttt{xor\_link}. Finally, it shows how a safety function can keep operating safely when part
+of what it receives can no longer be trusted.
 
 The plant has a single cabin moving in a shaft with eleven floors, numbered 0 to 10, floor 0
 being the ground floor. Inside the cabin, there is one call button per floor and two door
 buttons, \emph{hold} and \emph{close}. At each landing, there is an up call and a down call,
-except at the two ends of the shaft: floor 0 has no down call, and floor 10 has no up call. Every
+except at the two ends of the shaft:~floor 0 has no down call, and floor 10 has no up call. Every
 call button has a lamp, lit while the call is pending. The controller observes the plant through
 four sensors, giving the floor at which the cabin is, whether it is aligned with a landing, and
 whether the doors are fully closed or fully open, and drives it through two commands, one for the
 motor and one for the door. A local switch, \texttt{enable\_controller}, hands control to the
-software: while it is off, the controller commands nothing.
+software. While it is off, the controller commands nothing.
 
 The controller follows the usual collective control of elevators. The cabin has a current
 direction, stops at every floor in that direction for which a call is pending, either a cabin
 call or a landing call in the same direction, and reverses when nothing is pending further on.
 When the controller starts, and whenever \texttt{enable\_controller} is switched from off to on,
 it does not know where the cabin is, since the cabin may have been moved by hand in the meantime.
-It therefore enters a \emph{homing} mode: it closes the doors, descends to floor 0,
-and only then starts serving calls.
+It therefore enters a \emph{homing} mode. It closes the doors, descends to floor 0, and only
+then starts serving calls.
 
 Two variants of the same controller were built, differing only in how the buttons and the lamps
 reach the model:
@@ -921,7 +921,7 @@ reach the model:
     \item in variant A, every button, lamp and sensor has an external input or output of its
         own, which takes 37 of the 64 external inputs and 34 of the 64 external outputs;
     \item in variant B, the buttons and the lamps are grouped eight by eight, and each group
-        travels in a single 16-bit word: the eight values in its high byte, and their bitwise
+        travels in a single 16-bit word:~the eight values in its high byte, and their bitwise
         complement in its low byte. Since the two bytes of an intact word are always complements
         of each other, the controller can detect that a word of buttons was corrupted. The whole
         lift then takes 9 external inputs and 7 external outputs.
@@ -1019,7 +1019,7 @@ and the external ones are \texttt{uint16\_t}.
 Although the external inputs and outputs are 16-bit words, most of them carry a single bit of
 information. A button and the three boolean sensors are read as pressed, or true, when they hold
 \texttt{IO\_ON}. A call lamp holds 1 while its call is pending and 0 otherwise. Only four of
-them carry more than one bit: \texttt{cabin\_floor} (the floor number) and three outputs whose
+them carry more than one bit:~\texttt{cabin\_floor} (the floor number) and three outputs whose
 values are constants declared in \texttt{user\_ctx}, \texttt{MOTOR\_*} for \texttt{motor\_cmd},
 \texttt{DOOR\_*} for \texttt{door\_cmd} and \texttt{STATUS\_*} for \texttt{controller\_status}.
 
@@ -1029,7 +1029,7 @@ values are constants declared in \texttt{user\_ctx}, \texttt{MOTOR\_*} for \text
 The \texttt{user\_ctx} machine only declares constants, listed in
 Table~\ref{tab:lift-constants}, and \texttt{user\_ctx\_i} gives them their values. Unlike in
 \texttt{xor\_link}, it states no property about a platform operator, and so introduces no
-assumption: every obligation of the project is discharged
+assumption. Every obligation of the project is therefore discharged
 (Section~\ref{subsec:lift-comparing}).
 
 \begin{table}[htb]
@@ -1069,7 +1069,7 @@ at a landing before closing on its own.
 The state of the \texttt{logic} machine, listed in Table~\ref{tab:lift-state}, is much larger
 than that of \texttt{xor\_link}, and falls into six groups. The first corresponds to the outputs,
 exposed by the read operations \texttt{get\_*}. The second holds the values of the inputs sampled at the beginning of the current cycle.
-The other four exist only for internal use: the pending calls, the proposals of the algorithm,
+The other four exist only for internal use:~the pending calls, the proposals of the algorithm,
 the three state machines of the controller, and its timers.
 
 \begin{table}[H]
@@ -1135,7 +1135,7 @@ door is closed. Stored in state variables, the values read in the cycle can be n
 \label{subsubsec:lift-specification}
 
 The specification of the \texttt{lift} is shaped differently from that of \texttt{xor\_link}. The
-properties of the controller do not compare the state before and after a cycle: they relate
+properties of the controller do not compare the state before and after a cycle. They relate
 values within the same state, the commands and the inputs they were computed from. They are
 therefore stated in the \texttt{INVARIANT} clause of \texttt{logic}, after the typing of the
 variables:
@@ -1150,19 +1150,19 @@ variables:
 \end{Bsnippet}
 
 \begin{itemize}
-    \item P1: the motor is only commanded while the door is reported closed;
-    \item P2: while the controller is disabled, it commands neither the motor nor the door;
-    \item P3: the door is only commanded open while the cabin is aligned with a landing and the
+    \item P1:~the motor is only commanded while the door is reported closed;
+    \item P2:~while the controller is disabled, it commands neither the motor nor the door;
+    \item P3:~the door is only commanded open while the cabin is aligned with a landing and the
         motor is stopped;
-    \item P4: while homing, the cabin is never commanded up;
-    \item P5: while homing, the door is never commanded open;
-    \item P6: the motor is only commanded while the current movement is within its watchdog,
+    \item P4:~while homing, the cabin is never commanded up;
+    \item P5:~while homing, the door is never commanded open;
+    \item P6:~the motor is only commanded while the current movement is within its watchdog,
         \texttt{T\_MOVE\_MS}.
 \end{itemize}
 
 The initialisation of \texttt{logic} sets \texttt{motor\_cmd} to \texttt{MOTOR\_STOP} and
 \texttt{door\_cmd} to \texttt{DOOR\_NONE}, and leaves every other variable free within its type.
-This is enough to establish the invariant: with nothing commanded, the left-hand side of every
+This is enough to establish the invariant. With nothing commanded, the left-hand side of every
 implication but P2 is false, and P2 holds as well.
 
 The operation \texttt{user\_logic} is specified in the same terms. The seven variables that appear
@@ -1244,7 +1244,7 @@ state variables of the second group of Table~\ref{tab:lift-state}. The value of
 \texttt{enabled\_in} from the previous cycle is first kept in the local variable
 \texttt{was\_enabled}, so that the transition of the switch from off to on can be detected.
 \texttt{register\_requests} then reads the 31 call buttons, one accessor each, and \emph{latches}
-the pressed ones: the element of the corresponding array is set to 1 and stays so until the call
+the pressed ones. The element of the corresponding array is set to 1 and stays so until the call
 is served, whether or not the button is still pressed.
 
 If the controller is disabled, every pending call is dropped and nothing is proposed. If it has
@@ -1309,12 +1309,12 @@ motor_cmd := proposed
 \end{Bsnippet}
 
 When the motor goes from stopped to commanded, the movement watchdog is restarted.
-\texttt{door\_gate} works in the same way for the door: it replaces the proposal with
+\texttt{door\_gate} works in the same way for the door. It replaces the proposal with
 \texttt{DOOR\_NONE} when the controller is disabled, and replaces a proposal to open with
 \texttt{DOOR\_NONE} while homing, while the cabin is not aligned, or while the motor is commanded.
 It restarts the door watchdog whenever the door command changes. The order of the two gates
-matters: P3 relates the door command to the motor command of the same state, so
-\texttt{door\_gate} runs after \texttt{safety\_gate} and checks the motor command that has just
+matters, because P3 relates the door command to the motor command of the same state.
+\texttt{door\_gate} therefore runs after \texttt{safety\_gate} and checks the motor command that has just
 been decided.
 
 This organization is what makes the proof of the whole controller tractable. The properties hold
@@ -1323,7 +1323,7 @@ algorithm being correct, nor even on it being understood by the prover. In retur
 the proof says anything about the algorithm, which is described below.
 
 \textbf{Collective control.} In normal mode, where the cabin goes is decided by three local
-operations, called in this order: \texttt{scan\_requests}, \texttt{choose\_direction} and
+operations, called in this order:~\texttt{scan\_requests}, \texttt{choose\_direction} and
 \texttt{serve\_here}.
 
 \texttt{scan\_requests} sets \texttt{req\_above}, \texttt{req\_below} and \texttt{req\_here} to 1
@@ -1336,8 +1336,8 @@ pending further on, reverses it when none is, and sets \texttt{direction} to \te
 when no call is pending at all. It only changes the direction while the door is closed, and
 proposes the motor command matching the direction.
 
-\texttt{serve\_here} decides whether the current floor must be served: always for a cabin call,
-and for a landing call only in the current direction, or in the opposite one when no call is
+\texttt{serve\_here} decides whether the current floor must be served. A cabin call is always
+served, and a landing call only in the current direction, or in the opposite one when no call is
 pending further on. When the floor must be served, it proposes to stop the motor and to open the
 door. If the cabin is not yet aligned, the motor proposal of \texttt{choose\_direction} is left
 untouched, and the cabin keeps moving until it is. The calls served are cleared only once the
@@ -1363,7 +1363,7 @@ override the door proposal of the algorithm:
 \texttt{MODE\_HOMING}. If the door is not closed, it proposes to stop the motor and to close the
 door. Once the door is closed, it proposes to go down, until the cabin is aligned at floor 0. The
 mode then becomes \texttt{MODE\_NORMAL}, and the status, \texttt{STATUS\_NORMAL}. P4 and
-P5 do not rely on this operation: even if it proposed to go up, or to open the door,
+P5 do not rely on this operation. Even if it proposed to go up, or to open the door,
 \texttt{safety\_gate} and \texttt{door\_gate} would refuse.
 
 \textbf{Watchdogs.} \texttt{watchdogs} measures how long the current movement and the current
@@ -1385,8 +1385,7 @@ The operation \texttt{watchdogs} itself only reports the faults. For the movemen
 \texttt{T\_MOVE\_MS}, as P6 requires; once the motor is stopped, the watchdog is reset, and the
 movement may be proposed and started again. For the door, the fault is reported, but nothing
 changes the door command, which the controller keeps issuing. Neither fault is cleared by normal
-operation: \texttt{controller\_status} keeps reporting it until the controller is disabled and
-enabled again.
+operation. The status keeps reporting it until the controller is disabled and enabled again.
 
 \textbf{Lamps.} Finally, \texttt{update\_leds} copies each element of the three arrays of
 pending calls to the corresponding lamp, copies \texttt{enabled\_in} to \texttt{led\_enabled},
@@ -1466,14 +1465,27 @@ declares 9 external inputs and 7 external outputs, against 37 and 34 in variant 
 \end{table}
 
 Each word carries eight signals in its high byte, the \emph{data}, and the bitwise complement of
-the data in its low byte:
-\[
-    \mathit{word} = (\mathit{data} \ll 8) \mid (\lnot\,\mathit{data} \land \mathtt{0xFF})
-\]
-and a word is accepted only when its two bytes are complements of each other:
-\[
-    (\mathit{word} \land \mathtt{0xFF}) = \lnot\,(\mathit{word} \gg 8) \land \mathtt{0xFF}.
-\]
+the data in its low byte, in which every bit of the data appears inverted. A word is accepted only
+when its low byte is exactly the complement of its high byte. Table~\ref{tab:lift-word-example}
+shows the word sent when the cabin buttons 0 and 3 are pressed. Inverting any single bit, in
+either byte, breaks this relation, and the word is rejected.
+
+\begin{table}[H]
+    \centering
+    \caption{The button word \texttt{btn\_word\_0} when the cabin buttons 0 and 3 are pressed.}
+    \label{tab:lift-word-example}
+    \begin{tabular}{lc}
+        \toprule
+         & Bits \\
+        \midrule
+        Data (high byte) & \texttt{0000 1001} \\
+        Complement (low byte) & \texttt{1111 0110} \\
+        \midrule
+        Word & \texttt{0000 1001 1111 0110} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
 The assignment of the signals to the words and bits is given in Table~\ref{tab:lift-bit-layout}.
 It is a contract between the model and the devices, written once in a CSV file, from which both
 the corresponding operations of
@@ -1560,14 +1572,14 @@ lamp words.
 \end{Bsnippet}
 
 \begin{itemize}
-    \item P7: once the link has been failing for \texttt{T\_LINK\_MS}, the controller is in the
+    \item P7:~once the link has been failing for \texttt{T\_LINK\_MS}, the controller is in the
         degraded mode;
-    \item P8: in the degraded mode, the motor is never commanded while the cabin is aligned with
+    \item P8:~in the degraded mode, the motor is never commanded while the cabin is aligned with
         a landing.
 \end{itemize}
 
-P8 is guaranteed by \texttt{safety\_gate}, whose specification and body gain one more case: in
-\texttt{MODE\_DEGRADED}, an aligned cabin stops. P7 is guaranteed by a new local operation,
+P8 is guaranteed by \texttt{safety\_gate}, whose specification and body gain one more case, which
+stops an aligned cabin in \texttt{MODE\_DEGRADED}. P7 is guaranteed by a new local operation,
 \texttt{enter\_degraded}, the third and last whose specification carries a property.
 
 \textbf{Receiving the buttons.} \texttt{sample\_inputs} now reads the five button words, and
@@ -1585,7 +1597,7 @@ END
 
 As in \texttt{xor\_link}, the computation is done before the test, and each step stores its
 result in a variable. Each operator on words is called through a small local operation of its
-own: \texttt{and16}, \texttt{or16}, \texttt{not16}, \texttt{shl16} and \texttt{shr16}.
+own:~\texttt{and16}, \texttt{or16}, \texttt{not16}, \texttt{shl16} and \texttt{shr16}.
 
 If the word is valid, \texttt{note\_word} stores its data byte. If it is not, the data byte of
 the last valid word is kept, so that a corrupted word is simply ignored. \texttt{note\_word} also
@@ -1605,7 +1617,7 @@ END;
 link_bad_ms <-- since(link_bad_since)
 \end{Bsnippet}
 so that \texttt{link\_bad\_ms} returns to zero on the first cycle in which all five words are
-valid. A corrupted word is thus absorbed: it is only acted upon when the link has failed on
+valid. A corrupted word is thus absorbed. It is only acted upon once the link has failed on
 every cycle for \texttt{T\_LINK\_MS}. \texttt{enter\_degraded} then switches to the degraded
 mode, whatever the current mode, including homing:
 
@@ -1638,7 +1650,7 @@ END
 \end{Bsnippet}
 
 The cabin keeps the movement it had when the mode was entered until it reaches a landing, stops
-there and opens the door, keeping it open: in the degraded mode, \texttt{step\_door} no longer
+there and opens the door, keeping it open. In the degraded mode, \texttt{step\_door} no longer
 closes the door, neither at the end of the dwell time nor when a button is pressed.
 
 The degraded mode depends on nothing transmitted in the packed words, only the sensors are involved
@@ -1652,7 +1664,7 @@ arrays of pending calls, with \texttt{add\_bit}, and pack it with \texttt{pack\_
 \subsection{Devices}
 \label{subsec:lift-devices}
 
-Two devices make up the world around the controller: \texttt{lift.py}, which simulates the
+Two devices make up the world around the controller:~\texttt{lift.py}, which simulates the
 physical lift, its cabin, its door and its sensors, and \texttt{lift\_panel.py}, which holds the
 call and door buttons and their lamps. The same two devices serve both variants.
 Figures~\ref{fig:lift-io-map-a}
@@ -1662,7 +1674,7 @@ each variant.
 \begin{figure}[htbp]
     \centering
     \includegraphics[height=0.78\textheight]{Imagens/lift/io-map-variant-a.png}
-    \caption{I/O map of the \texttt{lift} project, variant A: 37 external inputs and 34 external
+    \caption{I/O map of the \texttt{lift} project, variant A:~37 external inputs and 34 external
         outputs, one per button, lamp, sensor and command.}
     \label{fig:lift-io-map-a}
 \end{figure}
@@ -1670,13 +1682,13 @@ each variant.
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\textwidth]{Imagens/lift/io-map-variant-b.png}
-    \caption{I/O map of the \texttt{lift} project, variant B: the buttons and the lamps are
+    \caption{I/O map of the \texttt{lift} project, variant B:~the buttons and the lamps are
         packed into 5 input words and 4 output words.}
     \label{fig:lift-io-map-b}
 \end{figure}
 
 As in \texttt{xor\_link}, neither device takes part in the safety of the controller. In
-particular, the simulated lift has no protection of its own: it moves the cabin whenever the
+particular, the simulated lift has no protection of its own. It moves the cabin whenever the
 motor is commanded, even with the door open, and opens the door whenever it is commanded, even
 between floors. Every property of Section~\ref{subsubsec:lift-specification} is therefore
 ensured by the model alone, and a model that broke one of them would be obeyed.
@@ -1685,13 +1697,13 @@ ensured by the model alone, and a model that broke one of them would be obeyed.
 \label{subsubsec:lift-device-lift}
 
 \texttt{lift.py} plays the part of the physical lift. It consumes \texttt{motor\_cmd},
-\texttt{door\_cmd} and \texttt{controller\_status}. In return, it produces the four sensors: \texttt{cabin\_floor}, \texttt{cabin\_aligned}, \texttt{door\_closed} and
+\texttt{door\_cmd} and \texttt{controller\_status}. In return, it produces the four sensors:~\texttt{cabin\_floor}, \texttt{cabin\_aligned}, \texttt{door\_closed} and
 \texttt{door\_open}.
 
 The simulation is simple. The position of the cabin is a real number, which
 increases or decreases at a constant speed while the motor is commanded up or down, and the door
 has an opening, from fully closed to fully open, which changes in the same way while the door is
-commanded to open or to close. The sensors are derived from them: \texttt{cabin\_floor} is the
+commanded to open or to close. The sensors are derived from them. \texttt{cabin\_floor} is the
 nearest floor, \texttt{cabin\_aligned} is on while the cabin is within a tenth of a floor of it,
 and \texttt{door\_closed} and \texttt{door\_open} are on when the door is fully closed or fully
 open.
@@ -1706,13 +1718,13 @@ soon as the controller is enabled.
 \begin{figure}[H]
     \centering
     \includegraphics[width=.85\textwidth]{Imagens/lift/elevator-initial-display.png}
-    \caption{The window of \texttt{lift.py} at startup: the cabin at floor 3, the landing call
+    \caption{The window of \texttt{lift.py} at startup:~the cabin at floor 3, the landing call
         lamps unlit, and the diagnostics panel.}
     \label{fig:lift-display}
 \end{figure}
 
 \texttt{lift.py} is also the fault injector for the plant. Its two check boxes, \emph{Jam motor}
-and \emph{Jam door}, freeze the cabin or the door where they are: the commands are still
+and \emph{Jam door}, freeze the cabin or the door where they are. The commands are still
 received, but nothing moves, and the sensors keep their values. This reproduces a broken motor or
 a blocked door, the faults the watchdogs of Section~\ref{subsubsec:lift-implementation} are meant
 to detect.
@@ -1733,7 +1745,7 @@ button, a down call button and a cabin call button, every one with its lamp besi
     \label{fig:lift-panel-a}
 \end{figure}
 
-The buttons are momentary: pressing one writes \texttt{IO\_ON} to its input, and releasing it
+The buttons are momentary. Pressing one writes \texttt{IO\_ON} to its input, and releasing it
 writes \texttt{IO\_OFF}. The panel does not keep a call pending by itself. It is the model that
 latches the call (Section~\ref{subsubsec:lift-implementation}) and lights its lamp, and the lamp
 stays lit until it is served.
@@ -1747,7 +1759,7 @@ In this variant, the panel is also the fault injector for the link, and its wind
 Figure~\ref{fig:lift-panel-b}, gains two ways of inverting bits before they are sent:
 
 \begin{itemize}
-    \item under each button, two small bars stand for its two bits in the word: the left one for
+    \item under each button, two small bars stand for its two bits in the word:~the left one for
         the data bit, and the right one for the complement bit;
     \item on the right, a monitor shows the five words as they are sent, as a row of eight data
         bits over a row of eight complement bits, each labelled with the button it carries.
@@ -1763,7 +1775,7 @@ data and in the complement, whose effects are presented in Section~\ref{subsec:l
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{Imagens/lift/panel-initial-variant-b.png}
-    \caption{The window of \texttt{lift\_panel.py} in variant B: the buttons, with their fault
+    \caption{The window of \texttt{lift\_panel.py} in variant B:~the buttons, with their fault
         bars, on the left, and the monitor of the five button words on the right.}
     \label{fig:lift-panel-b}
 \end{figure}
@@ -1772,7 +1784,7 @@ data and in the complement, whose effects are presented in Section~\ref{subsec:l
 \label{subsec:lift-execution}
 
 As in \texttt{xor\_link}, a run starts with the network adapter, then the emulator, and finally
-the devices: \texttt{lift.py} and then \texttt{lift\_panel.py}. The two variants are two
+the devices:~\texttt{lift.py} and then \texttt{lift\_panel.py}. The two variants are two
 different projects, with different inputs and outputs, so switching from one to the other means
 stopping all four programs and starting them again against the other project. In the emulator,
 \texttt{enable\_controller} is the input I1, and \texttt{led\_enabled} and \texttt{led\_moving}
@@ -1785,9 +1797,9 @@ the plant. Those of variant B exercise the faults of the link.
 \label{subsubsec:lift-exec-a}
 
 \textbf{Homing.} When the emulator starts, \texttt{enable\_controller} is off, and the controller
-commands nothing: pressing a button in the panel has no effect. The cabin is at floor 3, where
+commands nothing, so pressing a button in the panel has no effect. The cabin is at floor 3, where
 \texttt{lift.py} places it at startup. When I1 is switched on, both status lamps light, as in
-Figure~\ref{fig:lift-exec-homing}(a): O1 because the controller is enabled, and O2 because it
+Figure~\ref{fig:lift-exec-homing}(a):~O1 because the controller is enabled, and O2 because it
 commands the motor. The controller enters the homing mode, with \texttt{controller\_status} at
 \texttt{STATUS\_HOMING}, and, since the door is already closed, commands the cabin down, floor by
 floor, as in Figure~\ref{fig:lift-exec-homing}(b). Once the cabin is aligned at floor 0, the
@@ -1825,7 +1837,7 @@ Figure~\ref{fig:lift-exec-3-7}(a). It stops at floor 3 first. There, the door is
 until \texttt{door\_open} reports it fully open, and the lamp of floor 3 goes off. The door then
 stays open for \texttt{T\_DWELL\_MS}, as in Figure~\ref{fig:lift-exec-3-7}(b), and is then
 commanded closed, as in Figure~\ref{fig:lift-exec-3-7}(c). While it closes, the call of floor 7
-is still pending, but the motor remains stopped: only once \texttt{door\_closed} reports the
+is still pending, but the motor remains stopped. Only once \texttt{door\_closed} reports the
 door closed does the cabin leave for floor 7, where the same sequence is repeated. Throughout the
 run, the door is only commanded open while the cabin is aligned and the motor stopped, and the
 motor is only commanded while the door is closed, as P1 and P3 require.
@@ -1943,8 +1955,8 @@ again.
 
 Started against the second project, the adapter reports 16 external inputs and outputs instead
 of 71, and the panel shows the fault bars and the monitor of Figure~\ref{fig:lift-panel-b}. With
-all the bits as sent, the lift behaves exactly as in variant A: the homing and the service of
-the calls are the same.
+all the bits as sent, the lift behaves exactly as in variant A, with the same homing and the same
+service of the calls.
 
 \textbf{One altered bit.} A call is made far enough for the trip to take a few seconds, and,
 while the cabin is moving, a single bit of one button word is left inverted in the panel. The word then fails its check on every
@@ -1994,9 +2006,9 @@ a new homing, is then the only way of putting the lift back into service.
 serves its calls with
 \texttt{controller\_status} at \texttt{STATUS\_NORMAL}, as in
 Figure~\ref{fig:lift-exec-both-bits}, and no fault is ever reported. The only visible symptom is
-the door: every time it opens, it starts closing at once, without any dwell, as if \emph{Close}
-were held down at every floor. For the controller, it is: the data bit says that \emph{Close} is
-pressed, and the complement bit agrees, so the word passes its check. As with the guard of
+the door, which starts closing as soon as it opens, without any dwell, as if \emph{Close}
+were held down at every floor. For the controller, \emph{Close} is indeed pressed. The data bit
+says so, the complement bit agrees, and the word passes its check. As with the guard of
 \texttt{xor\_link}, the check only detects a disagreement between the two halves of a word, and
 an alteration applied to both halves at the same position goes unnoticed. This limit is discussed
 in Section~\ref{subsec:lift-discussion}.
@@ -2005,7 +2017,7 @@ in Section~\ref{subsec:lift-discussion}.
     \centering
     \includegraphics[width=\textwidth]{Imagens/lift/elevator-and-panel-both-bits-flipped.png}
     \caption{The data bit and the complement bit of \emph{Close} both inverted in
-        \texttt{btn\_word\_4}: the word passes its check, and the status remains
+        \texttt{btn\_word\_4}:~the word passes its check, and the status remains
         \texttt{STATUS\_NORMAL}.}
     \label{fig:lift-exec-both-bits}
 \end{figure}
@@ -2020,7 +2032,7 @@ none left unproved in either project.
 \begin{figure}[H]
     \centering
     \includegraphics[width=.85\textwidth]{Imagens/lift/lift-a-status-table.png}
-    \caption{Status table of the \texttt{lift} project, variant A: 614 proof obligations, all
+    \caption{Status table of the \texttt{lift} project, variant A:~614 proof obligations, all
         proved.}
     \label{fig:lift-status-a}
 \end{figure}
@@ -2028,7 +2040,7 @@ none left unproved in either project.
 \begin{figure}[H]
     \centering
     \includegraphics[width=.85\textwidth]{Imagens/lift/lift-b-status-table.png}
-    \caption{Status table of the \texttt{lift} project, variant B: 661 proof obligations, all
+    \caption{Status table of the \texttt{lift} project, variant B:~661 proof obligations, all
         proved.}
     \label{fig:lift-status-b}
 \end{figure}
@@ -2060,7 +2072,7 @@ the degraded mode are written.
 
 Variant A is the simpler of the two. Each button and each lamp is read or written through the
 accessor generated for it, under its own name, and nothing has to be agreed between the model and
-the devices beyond those names. Its price is the number of registers: with 37 external inputs and
+the devices beyond those names. Its price is the number of registers:~with 37 external inputs and
 34 external outputs, a single lift takes more than half of what the extension offers in each
 direction, and a second lift of the same size would not fit. It also has no way of telling a
 corrupted button from a pressed one.
@@ -2072,7 +2084,7 @@ longer be trusted. The assignment of the signals to the bits becomes a contract 
 and the devices, which has to be kept identical on both sides. A single corrupted word also
 affects eight buttons at once, and a link that keeps failing takes the whole lift out of service,
 where in variant A it would only affect the button concerned. Finally, the detection costs half
-of the packing: eight of the sixteen bits of each word carry the complement, so a word carries
+of the packing. Eight of the sixteen bits of each word carry the complement, so a word carries
 eight signals rather than sixteen.
 
 \subsection{Discussion and limits}
