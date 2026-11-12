@@ -1,5 +1,11 @@
 % Chapter 4
 \chapter{Case Studies}
+\label{chap:case-studies}
+%% MARCEL: REVISANDO...
+
+\textcolor{red}{MARCEL: Mais na frente, quando tivermos definição de como ficará a seção, precisaremos de uma introduçào ao capítulo aqui.}
+
+\textcolor{red}{MARCEL:Crie um repositório público no git contendo todos os artefatos (descrição, modelo B, código fonte C, código fonte pyhton, README, etc), separados em pastas, um para cada exemplo, de todos os exemplos a serem apresentados. Referencie este repositório aqui.}
 
 All the case studies presented in this chapter were developed and executed in the SK0 simulator
 (Section~\ref{subsec:cssp-simulator}), without the physical board.
@@ -33,6 +39,8 @@ transmits a \emph{guard}, computed as
     \mathit{guard} = \mathit{payload} \oplus \mathit{LINK\_KEY}
 \]
 
+\textcolor{red}{MARCEL: O que é $\oplus$? Nunca se esqueça do leitor ;-)}
+
 where \texttt{LINK\_KEY} is a 16-bit constant known to both ends of the link. Upon receiving the
 four values, the safety function recomputes the relation and considers it satisfied when
 
@@ -40,8 +48,10 @@ four values, the safety function recomputes the relation and considers it satisf
     \mathit{payload} \oplus \mathit{guard} = \mathit{LINK\_KEY}.
 \]
 
+\textcolor{red}{MARCEL: Sempre coloque um til entre : e a primeira palavra depois (veja a abaixo) para evitar quebra de linha logo depois de :}
+
 A frame is only accepted, that is, has its values published on the outputs consumed by other
-processes, when the relation holds for both words. Any other frame is rejected: the outputs
+processes, when the relation holds for both words. Any other frame is rejected:~the outputs
 already published are left unchanged, and each new rejected frame is counted once.
 Figure~\ref{fig:xor-link-overview} shows the whole exchange for the measurement 123456. The
 sender splits it into two words and computes their guards, the safety function checks the guard
@@ -193,14 +203,21 @@ The \texttt{user\_ctx} machine declares the constant \texttt{LINK\_KEY}, used to
 relation, with the value \texttt{0x5A5A} (23130 in decimal), set in its implementation,
 \texttt{user\_ctx\_i.imp}. Besides the constant, this is the only machine in the project where
 properties about a platform operator must be established, which stems from a specific
-limitation of the platform: \texttt{g\_operators} declares \texttt{bitwise\_xor\_uint16} only
-through its signature,
-\[
-    \mathit{bitwise\_xor\_uint16} : \mathit{uint16\_t} \times \mathit{uint16\_t}
-    \rightarrow \mathit{uint16\_t},
-\]
-without providing any definition in B. \texttt{g\_operators} is a basic machine
-(Section~\ref{subsec:cssp-programming}): what it declares is assumed by the proof, and nothing in
+limitation of the platform:~\texttt{g\_operators} declares \texttt{bitwise\_xor\_uint16} only
+through its signature:
+
+\textcolor{red}{MARCEL: Apresente o código B já em verbatim, ASCII. Não tem para que o leitor ter que aprender duas notações, B unicode e B ASCII}
+
+%\[
+%    \mathit{bitwise\_xor\_uint16} : \mathit{uint16\_t} \times \mathit{uint16\_t}
+%    \rightarrow \mathit{uint16\_t}
+%\]
+\begin{verbatim}
+    bitwise_xor_uint16 : uint16_t * uint16_t --> uint16_t
+\end{verbatim}
+
+It, however, does not provide any definition in B. \texttt{g\_operators} is a basic machine
+(Section~\ref{subsec:cssp-programming}):~what it declares is assumed by the proof, and nothing in
 B relates it to the code that actually runs.
 
 From the prover's point of view, the operator could be any function with this signature,
@@ -208,6 +225,7 @@ including, for instance, the constant function equal to zero, without any proof 
 platform being violated. Listing~\ref{lst:xor-link-user-ctx} presents the \texttt{user\_ctx}
 machine in full.
 
+\textcolor{red}{MARCEL: Evite fazer o que você fez aqui, tipo, o contexto tem isso e o código está aí em baixo, te vira para entender. O texto deve descrever e explicar o que está no código fonte. Vou fazer este comentário apenas aqui, mas isso se aplica a tudo o que está por vir.}
 
 \begin{lstlisting}[
     language=B,
@@ -249,7 +267,7 @@ The specification and the
 implementation of \texttt{logic}, presented in the following sections, compare the same
 expression, $\mathit{bitwise\_xor\_uint16}(\mathit{payload}, \mathit{guard}) =
 \mathit{LINK\_KEY}$, and the proof that one refines the other goes through without any knowledge
-of the operator: even with the properties declared in \texttt{user\_ctx} removed,
+of the operator:~even with the properties declared in \texttt{user\_ctx} removed,
 \texttt{logic\_i} remains fully proved. What
 does depend on the operator is whether the guard scheme makes sense at all. If
 \texttt{bitwise\_xor\_uint16} were the constant function equal to zero, the model would still be
@@ -334,7 +352,7 @@ never both on nor both off. On every cycle, exactly one of them reflects the ver
 not(link_ok_lamp = link_fault_lamp)
 \end{Bsnippet}
 
-For a frame to be accepted, three conditions are necessary and sufficient: the local input
+For a frame to be accepted, three conditions are necessary and sufficient:~the local input
 \texttt{enable\_link} must be on, and both input words (high and low) must satisfy the guard
 relation.
 
@@ -350,7 +368,7 @@ link_ok_lamp = IO_ON
 
 The high and low output words only change upon acceptance. In that case, their values match
 those of the high and low input words.
-
+\textcolor{red}{MARCEL: explicar a notação dólar}
 \begin{Bsnippet}
 (
     (not(accepted_hi$0 = accepted_hi) or not(accepted_lo$0 = accepted_lo))
@@ -768,7 +786,7 @@ the safety function is concerned, no transmission takes place while the link is 
 
 The three properties of \texttt{bitwise\_xor\_uint16} assumed in \texttt{user\_ctx}
 (Section~\ref{subsubsec:xor-link-contexto}), associativity, zero as a neutral element and
-involution, are what justifies the guard scheme: from them follows the round-trip theorem proved
+involution, are what justifies the guard scheme:~from them follows the round-trip theorem proved
 by Atelier B. The status table (Section~\ref{sec:atelier-b}) in
 Figure~\ref{fig:xor-link-status-table} confirms that nothing
 else in the project is left unproved: exactly three proof obligations remain open, and they
@@ -1872,6 +1890,7 @@ Figure~\ref{fig:lift-exec-door-jammed}(b), where the door has completed its cycl
 again. The status only changes when the controller is disabled and enabled again. It then
 becomes \texttt{STATUS\_HOMING}, and \texttt{STATUS\_NORMAL} once the cabin is back at floor 0.
 
+
 \begin{figure}[H]
     \centering
     \begin{minipage}[t]{0.49\textwidth}
@@ -1942,6 +1961,7 @@ only the status remains to be cleared. In the degraded mode, the controller no l
 trip, so \texttt{motor\_cmd} stays at \texttt{MOTOR\_STOP} even with every word valid again, as
 in Figure~\ref{fig:lift-exec-link-fault}(c). Disabling and enabling the controller, which starts
 a new homing, is then the only way of putting the lift back into service.
+
 
 \begin{figure}[H]
     \centering

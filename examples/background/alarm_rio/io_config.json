@@ -1,0 +1,22 @@
+{
+	"max_nb_modules":1,
+	"max_nb_inputs":1,
+	"max_nb_local_inputs":0,
+	"max_nb_external_inputs":1,
+	"max_nb_outputs":1,
+	"max_nb_local_outputs":1,
+	"max_nb_external_outputs":0,
+	"modulesType": 0,
+
+	"modules": [
+		{"global_id":0, "secu_id":"0xF0F0F0F0", "nb_inputs":1, "nb_local_inputs":0, "nb_external_inputs":1, "nb_outputs":1, "nb_local_outputs":1, "nb_external_outputs":0}
+	],
+
+	"global_inputs": [
+		{"global_id":0, "name":"level", "module_id":0, "local_external_id":0, "is_local": false, "used": true, "external_id":0, "external_ip": "127.0.0.1", "external_port": 12345, "external_register": 0}
+	],
+
+	"global_outputs": [
+		{"global_id":0, "name":"alarm_lamp", "module_id":0, "local_external_id": 0, "is_local": true, "used": true}
+	]
+}

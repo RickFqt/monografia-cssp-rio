@@ -1,0 +1,39 @@
+IMPLEMENTATION
+    logic_i
+REFINES
+    logic
+SEES
+    g_types,
+    g_operators,
+    io_constants,
+    lchip_interface,
+    user_ctx,
+    inputs
+
+    // pragma SAFETY_VARS
+CONCRETE_VARIABLES
+    alarm_lamp,
+    level_in
+INVARIANT
+    alarm_lamp : uint8_t & level_in : uint16_t
+INITIALISATION
+    alarm_lamp := IO_OFF;
+    level_in := 0
+OPERATIONS
+    user_logic =
+    VAR lv IN
+        lv :( lv : uint16_t );
+        lv <-- get_level;
+        IF lv < LOW THEN
+            alarm_lamp := IO_OFF
+        ELSIF HIGH < lv THEN
+            alarm_lamp := IO_ON
+        END;                   // between LOW and HIGH, the lamp is kept
+        level_in := lv
+    END;
+
+    po <-- get_alarm_lamp =
+	BEGIN
+		po := alarm_lamp
+	END
+END

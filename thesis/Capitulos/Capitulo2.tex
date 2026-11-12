@@ -1,8 +1,18 @@
 % Capítulo 2
 \chapter{Background}
+%% MARCEL: REVISADO
 
+\textcolor{red}{MARCEL: Seria bom ter uma introdução ao capítulo, principalmente apresentando a sua estrutura.}
 
-
+\textcolor{blue}{This chapter presents the concepts on which the rest of this work relies.
+Section~\ref{sec:safety-critical} introduces safety-critical systems, the context that motivates
+the use of formal methods in this work.
+Section~\ref{sec:b-method} presents the B method, the formal method used in this work, together
+with its main notions, such as abstract machines, refinement and proof obligations.
+Section~\ref{sec:atelier-b} describes Atelier~B, the tool used to develop and prove B models.
+Section~\ref{sec:cssp} presents the CLEARSY Safety Platform, the platform studied in this work.
+Finally, Section~\ref{sec:cssp-rio} presents its remote I/O extension, on which the case studies
+of Chapter~\ref{chap:case-studies} are built.}
 
 \section{Safety-critical systems}
 \label{sec:safety-critical}
@@ -25,8 +35,7 @@ some of its components.
 Both approaches rely on detecting errors, which in turn relies on redundancy and
 diversity. \emph{Redundancy} is the intentional duplication of critical components, so that the
 failure of one of them can be detected, or masked, by the others. It protects well against
-physical faults, such as a component that breaks, but not against development faults:
-identical copies of a component share the same design errors, and may fail together.
+physical faults, such as a component that breaks, but not against development faults:~identical copies of a component share the same design errors, and may fail together.
 \emph{Diversity} addresses this limit by implementing the same function through separate
 designs and implementations, so that a development fault in one of them is unlikely to
 be repeated in the others \cite{avizienis2004}. In practice, this can mean different
@@ -51,14 +60,18 @@ executable code through successive refinements, each step being justified by pro
 obtained in this way is correct by construction with respect to its specification, with the
 effort of verification being spent on proof.
 
+\textcolor{red}{MARCEL: Esta seção precisa de um exemplo simples com o qual você consigar exemplificar todos os elementos dela: máquina abstrata, refinamento, obrigações de prova, etc.}
+
 \subsection{Abstract machines}
 \label{subsec:b-machines}
 
 The unit of specification is the \emph{abstract machine}, which encapsulates a state and the
 operations that act on it. A machine is organized in clauses, of which the following are commonly used:
 
+\textcolor{red}{MARCEL: Acredito que a lista abaixo esteja incompleta com relação ao que é usado no trabalho. De qualquer forma que a lista abaixo contém o que é utilizado neste trabalho e indicar onde a lista completa pode ser encontrada.}
+
 \begin{itemize}
-    \item \texttt{CONSTANTS} and \texttt{PROPERTIES} declare constants and the predicates assumed
+    \item \texttt{SETS}, \texttt{CONSTANTS} and \texttt{PROPERTIES} declare sets, constants and the predicates assumed
         about them;
     \item \texttt{ASSERTIONS} states predicates that must follow from the properties and the
         invariant, and that can then be used as lemmas in other proofs;
@@ -74,6 +87,9 @@ substitutions}. Since a
 specification says what an operation must achieve without fixing how, some of these substitutions
 are non-deterministic: they describe a set of acceptable final states, from which a refinement
 later chooses.
+
+\textcolor{red}{MARCEL: Lista incompleta de substituições/comandos}
+
 
 \begin{table}[htb]
     \centering
@@ -100,13 +116,13 @@ later chooses.
 \label{subsec:b-refinement}
 
 A machine is made concrete by \emph{refinement}. A refinement keeps the interface of the machine
-it refines and replaces its state and substitutions by more concrete ones, reducing
-non-determinism. The last step of a refinement chain is the \emph{implementation}, whose
-executable part is written in B0, the subset of B that can be translated into a programming
+it refines and replaces its state and substitutions by more concrete ones, possibly reducing
+non-determinism. The last step of a refinement chain is the \emph{implementation}, whose  
+executable part is written in B0, a deterministic subset of B that can be translated into a programming
 language. B0 only admits concrete data types and deterministic, sequential constructs, such as
 assignment, sequencing (\texttt{;}), \texttt{IF}, \texttt{WHILE}, local variables
 and operation calls. Of the substitutions of Table~\ref{tab:b-substitutions}, only assignment
-remains available in B0: the simultaneous, non-deterministic and precondition substitutions are
+remains available in B0:~the simultaneous, non-deterministic and precondition substitutions are
 not. An implementation also gives a value to each concrete constant and deferred set of the
 machine, in its \texttt{VALUES} clause.
 
@@ -120,6 +136,9 @@ Abstract machines, refinements and implementations are collectively called \emph
 \subsection{Proof obligations}
 \label{subsec:b-proof-obligations}
 
+\textcolor{red}{MARCEL: Esta seção ficou muito superficial}
+
+
 The consistency of a development is established by \emph{proof obligations}, predicates derived
 systematically from the components, each of which has to be proved. They cover, for instance, that:
 
@@ -132,8 +151,6 @@ systematically from the components, each of which has to be proved. They cover, 
     \item the values given to the constants in an implementation satisfy the properties declared
         for them.
 \end{itemize}
-
-
 
 \section{Atelier B}
 \label{sec:atelier-b}
@@ -160,6 +177,8 @@ many of them are proved and how many remain unproved, and whether the component 
 check, which is only meaningful for implementations. A summary of the whole project, with the total
 number of obligations, the number still unproved and the percentage proved, is shown above the
 table. A component is fully proved when no obligation remains unproved.
+
+\textcolor{red}{MARCEL: Como você agora terá o exemplo, abaixo poderá apresentar o exemplo}
 
 \begin{figure}[htb]
     \centering
@@ -211,8 +230,8 @@ to program microcontrollers.} file \cite[p.~10]{lecomte2020};
 
 Both binaries implement the same function, but are expected to consist of different sequences of
 instructions, since they come from different toolchains. They are linked with a sequencer, which
-reads the inputs, executes binary1 and then binary2, and sets the outputs, and with a safety
-library, which performs the verifications. The resulting program is loaded on both
+reads the inputs, executes binary1 and then binary2, and sets the outputs, and performs the verifications with a safety
+library. The resulting program is loaded on both
 microcontrollers, so that four instances of the same function are executed, two on each
 microcontroller. Figure~\ref{fig:cssp-architecture} summarizes this chain, from the proved B
 implementation to the four instances executed on the board, together with the comparisons
@@ -401,6 +420,8 @@ other programs instead of being wired to the board.
 
 \section{The remote I/O extension}
 \label{sec:cssp-rio}
+
+\textcolor{red}{MARCEL: Acho que com o exemplo, será mais fácil acrescentar algo mais concreto nesta seção.}
 
 CSSP-RIO (Remote I/O for the CLEARSY Safety Platform) extends the input and output capability of
 the SK0 simulator \cite{cssprio}. Besides its local inputs and outputs, a project can declare up

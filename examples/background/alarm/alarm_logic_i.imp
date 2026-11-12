@@ -1,0 +1,18 @@
+IMPLEMENTATION alarm_logic_i
+REFINES alarm_logic
+
+SEES alarm_ctx
+INITIALISATION
+    alarm := FALSE; level := 0
+OPERATIONS
+    sample(lv) =
+    BEGIN
+        IF lv < LOW THEN
+            alarm := FALSE
+        ELSIF HIGH < lv THEN
+            alarm := TRUE
+        END;                   /* between LOW and HIGH, alarm is kept */
+        level := lv
+    END;
+    al <-- get_alarm = al := alarm
+END
