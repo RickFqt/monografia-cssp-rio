@@ -542,15 +542,51 @@ Section~\ref{subsubsec:xor-link-especificacao}.
 
 Two devices make up the untrusted side of the link: \texttt{sender.py}, which produces the four
 external inputs of the model, and \texttt{reader.py}, which consumes its three external outputs.
-Figure~\ref{fig:xor-link-io-map} shows how they attach to the register bank of the network
-adapter. Each device binds to the registers it uses by their I/O name, one connection per
-register, and knows nothing about the model beyond those names and their direction.
+Figure~\ref{fig:xor-link-io-map} \textcolor{blue}{shows which inputs and outputs each of them
+produces or consumes.} Each device binds to the registers it uses by their I/O name, one
+connection per register, and knows nothing about the model beyond those names and their
+direction.
 
-\begin{figure}[htb]
+\begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{Imagens/xor-link/io-map.png}
-    \caption{I/O map of the \texttt{xor\_link} project: the local I/O on the SK0 board, the
-        external registers held by the network adapter, and the devices bound to them.}
+    \resizebox{\linewidth}{!}{%
+    \begin{tikzpicture}[x=1cm,y=1cm,
+        ioO/.style={io, draw=rioOrange, fill=rioOrangeFill, minimum width=5.0cm, text width=4.8cm},
+        ioB/.style={io, draw=rioBlue, fill=rioBlueFill, minimum width=5.0cm, text width=4.8cm}]
+        % inputs, on the left
+        \node[ioO] (i1) at (-5.6, 2.00) {\IoBox{link\_payload\_hi}{high word}};
+        \node[ioO] (i2) at (-5.6, 1.10) {\IoBox{link\_payload\_lo}{low word}};
+        \node[ioO] (i3) at (-5.6, 0.20) {\IoBox{link\_guard\_hi}{high guard}};
+        \node[ioO] (i4) at (-5.6,-0.70) {\IoBox{link\_guard\_lo}{low guard}};
+        \node[ioB] (e1) at (-5.6,-2.60) {\IoBox{enable\_link}{switch}};
+        \node[riogroup=rioOrange, fit=(i1)(i4), inner sep=4pt] (gi) {};
+        \node[riogroup=rioBlue,   fit=(e1),     inner sep=4pt] (ge) {};
+        \node[glabel=rioOrange] at (gi.north west) {\texttt{sender.py} $\rightarrow$ FRAME};
+        \node[glabel=rioBlue]   at (ge.north west) {LOCAL INPUT};
+        % the model
+        \node[rioB, minimum width=2.6cm, text width=2.4cm, minimum height=6.4cm,
+            font=\linespread{1}\fontsize{10}{12}\selectfont] (m) at (0,-0.35) {\textbf{B model}};
+        % outputs, on the right
+        \node[ioO] (o1) at (5.6, 2.00) {\IoBox{accepted\_hi}{measurement, high word}};
+        \node[ioO] (o2) at (5.6, 1.10) {\IoBox{accepted\_lo}{measurement, low word}};
+        \node[ioO] (o3) at (5.6, 0.20) {\IoBox{reject\_count}{rejected frames}};
+        \node[ioB] (l1) at (5.6,-1.80) {\IoBox{link\_ok\_lamp}{OK lamp}};
+        \node[ioB] (l2) at (5.6,-2.70) {\IoBox{link\_fault\_lamp}{fault lamp}};
+        \node[riogroup=rioOrange, fit=(o1)(o3), inner sep=4pt] (go) {};
+        \node[riogroup=rioBlue,   fit=(l1)(l2), inner sep=4pt] (gl) {};
+        \node[glabel=rioOrange] at (go.north west) {RESULTS $\rightarrow$ \texttt{reader.py}};
+        \node[glabel=rioBlue]   at (gl.north west) {LOCAL OUTPUTS};
+        % arrows, from a group to the model and from the model to a group
+        \foreach \g in {gi, ge} \draw[riobig, -{Stealth[length=6pt]}] (\g.east) -- (\g.east -| m.west);
+        \foreach \g in {go, gl} \draw[riobig, -{Stealth[length=6pt]}] (\g.west -| m.east) -- (\g.west);
+        % legend
+        \node[font=\linespread{1}\fontsize{10}{12}\selectfont] at (0,-4.1)
+            {\textcolor{rioOrange}{\textbf{orange}}, through the adapter \qquad
+             \textcolor{rioBlue}{\textbf{blue}}, in the emulator window};
+    \end{tikzpicture}}
+    \caption[Inputs and outputs of the \texttt{xor\_link} project, grouped by function.]{%
+        \textcolor{blue}{Inputs and outputs of the \texttt{xor\_link} project, grouped by function,
+        with the device that produces or consumes each group.}}
     \label{fig:xor-link-io-map}
 \end{figure}
 
@@ -1228,8 +1264,9 @@ previous cycle is then kept in \texttt{was\_enabled}, so that the transition of 
 off to on can be detected. \texttt{sample\_inputs} samples the switch, the four sensors, the
 door buttons and the tick into the state variables of the second group of
 Table~\ref{tab:lift-state}. \texttt{register\_requests} then reads the 31 call buttons, one
-accessor each, and \emph{latches} the pressed ones. The element of the corresponding array is set
-to 1 and stays so until the call is served, whether or not the button is still pressed.
+accessor each, and \emph{latches} the pressed ones, that is, records them as pending calls. The
+element of the corresponding array is set to 1 and stays so until the call is served, whether or
+not the button is still pressed.
 
 \textbf{Enabling and disabling.} The operation then reacts to the switch:
 
@@ -1333,10 +1370,18 @@ except while homing, when both faults are reported as \texttt{STATUS\_HOMING\_BL
 local operation \texttt{since}:
 
 \begin{Bsnippet}
-elapsed := sub_uint32(now_in, start)
+elapsed <-- since(start) =
+BEGIN
+    IF 0 <= start THEN
+        IF start <= MAX_UINT32 THEN
+            elapsed := sub_uint32(now_in, start)
+        END
+    END
+END
 \end{Bsnippet}
 
-Unlike \texttt{bitwise\_xor\_uint16}, \texttt{sub\_uint32} is fully defined in
+The two tests only restate that \texttt{start} is a \texttt{uint32\_t}, which the specification
+of \texttt{since} already requires, so they always succeed. Unlike \texttt{bitwise\_xor\_uint16}, \texttt{sub\_uint32} is fully defined in
 \texttt{g\_operators}, as subtraction modulo $2^{32}$, so the duration remains correct when the
 millisecond tick wraps around to zero between \texttt{start} and \texttt{now\_in}.
 
@@ -1513,8 +1558,9 @@ and its other eight bits hold their complement.
     \label{fig:lift-packing}
 \end{figure}
 
-The sensors, the commands, the switch and the two status lamps are unchanged, so the model
-declares 9 external inputs and 7 external outputs, against 37 and 34 in variant A:
+The local switch and status lamps are unchanged, and so are the external sensors and commands.
+Together with the five button words and the four lamp words of Table~\ref{tab:lift-io-b}, these
+give 9 external inputs and 7 external outputs, against 37 and 34 in variant A.
 
 \begin{table}[H]
     \centering
@@ -1650,73 +1696,227 @@ lamp words.
         a landing.
 \end{itemize}
 
-P8 is guaranteed by \texttt{safety\_gate}, whose specification and body gain one more case, which
-stops an aligned cabin in \texttt{MODE\_DEGRADED}. P7 is guaranteed by a new local operation,
-\texttt{enter\_degraded}, the third and last whose specification carries a property.
-
-\textbf{Receiving the buttons.} \texttt{sample\_inputs} now reads the five button words, and
-passes each one to \texttt{note\_word}, which checks it with \texttt{word\_ok}:
+P8 is guaranteed by \texttt{safety\_gate}. P8 is added to its specification,
+and its implementation gains one more case, in which an aligned cabin is stopped while in the
+degraded mode:
 
 \begin{Bsnippet}
-low <-- and16(wd, BYTE_MASK);
-high_complement <-- shr16(wd, DATA_SHIFT);
-high_complement <-- not16(high_complement);
-high_complement <-- and16(high_complement, BYTE_MASK);
-IF low = high_complement THEN
-    ok := STRUE
-END
+// safety_gate = ...
+    IF mode = MODE_HOMING THEN
+        // ...
+    ELSIF mode = MODE_DEGRADED THEN
+        IF aligned_in = IO_ON THEN
+            proposed := MOTOR_STOP    // breaks P8
+        END
+    END
+    // ...
 \end{Bsnippet}
 
-As in \texttt{xor\_link}, the computation is done before the test, and each step stores its
-result in a variable. Each operator on words is called through a small local operation of its
-own:~\texttt{and16}, \texttt{or16}, \texttt{not16}, \texttt{shl16} and \texttt{shr16}.
+P7 is guaranteed by a new local operation, \texttt{enter\_degraded}, described
+below together with the degraded mode. Like the specifications of the two gates, its
+specification carries a property of the controller.
 
-If the word is valid, \texttt{note\_word} stores its data byte. If it is not, the data byte of
-the last valid word is kept, so that a corrupted word is simply ignored. \texttt{note\_word} also
-records the verdict in \texttt{link\_ok}, which is false at the end of the cycle if any of the
-five words was invalid.
+\textbf{Auxiliary operations.} Variant B adds several small local operations that
+manipulate the 16-bit words. Those that the rest of this section uses without showing their code
+are listed in Table~\ref{tab:lift-aux-ops}.
 
-\texttt{register\_requests} then reads each button from the stored data bytes, with
-\texttt{bit\_of}, instead of calling one accessor per button. This now includes the two door
-buttons, which variant A reads in \texttt{sample\_inputs}.
+\begin{table}[H]
+    \centering
+    \caption[Auxiliary local operations of variant B.]{Auxiliary local operations
+        of variant B.}
+    \label{tab:lift-aux-ops}
+    \linespread{1}\selectfont
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{>{\raggedright\arraybackslash}m{5.6cm}>{\raggedright\arraybackslash}m{8.2cm}}
+        \toprule
+        Operation & Role \\
+        \midrule
+        \texttt{and16}, \texttt{or16}, \texttt{not16}, \texttt{shl16}, \texttt{shr16} &
+            call the bitwise operators of \texttt{g\_operators}, one each \\
+        \texttt{data\_of} & returns the data byte of a word \\
+        \texttt{bit\_of} & returns one bit of a data byte, as \texttt{IO\_ON} or \texttt{IO\_OFF} \\
+        \texttt{add\_bit} & sets one bit of a data byte when the corresponding call is pending \\
+        \texttt{pack\_word} & builds a word from a data byte and its complement \\
+        \bottomrule
+    \end{tabular}
+\end{table}
 
-\textbf{Degraded mode.} When the controller is enabled, two local operations run before the
-mode dispatch. \texttt{track\_link} measures how long the link has failed without interruption:
+\textbf{Receiving the buttons.} \texttt{sample\_inputs} now reads the five
+button words. Each word is passed to \texttt{note\_word}, together with the data byte of the last
+valid word received on the same input:
+
 \begin{Bsnippet}
-IF link_ok = STRUE THEN
-    link_bad_since := now_in
-END;
-link_bad_ms <-- since(link_bad_since)
-\end{Bsnippet}
-so that \texttt{link\_bad\_ms} returns to zero on the first cycle in which all five words are
-valid. A corrupted word is thus absorbed. It is only acted upon once the link has failed on
-every cycle for \texttt{T\_LINK\_MS}. \texttt{enter\_degraded} then switches to the degraded
-mode, whatever the current mode, including homing:
-
-\begin{Bsnippet}
-IF T_LINK_MS <= link_bad_ms THEN
-    IF mode = MODE_DEGRADED THEN
-        skip
-    ELSE
-        degraded_motor    := motor_cmd;
-        mode              := MODE_DEGRADED;
-        controller_status := STATUS_LINK_FAULT
+// sample_inputs = ...
+    link_ok := STRUE;
+    VAR word_in IN
+        word_in : (word_in : uint16_t);
+        word_in <-- get_btn_word_0; word_0_in <-- note_word(word_in, word_0_in);
+        // ...
     END
 END
 \end{Bsnippet}
+
+\texttt{link\_ok} starts each cycle as \texttt{STRUE}, and the reading of a word
+followed by the call to \texttt{note\_word} is repeated for each of the five words. \texttt{note\_word} decides what the
+controller keeps from a word:
+
+\begin{Bsnippet}
+by_out <-- note_word(vk, by_in) =
+BEGIN
+    VAR ok IN
+        ok : (ok : uint16_t);
+        ok <-- word_ok(vk);
+        link_ok := bitwise_and_uint16(link_ok, ok);
+        IF ok = STRUE THEN
+            by_out <-- data_of(vk)
+        ELSE
+            by_out := by_in
+        END
+    END
+END
+\end{Bsnippet}
+
+The verdict on the word is given by \texttt{word\_ok}, described below. If the
+word is valid, \texttt{note\_word} returns its data byte, which becomes the new stored byte. If it
+is not, it returns the byte it received, so that the data byte of the last valid word is kept and
+a corrupted word is simply ignored. The verdict is also combined into \texttt{link\_ok}, which is
+therefore false at the end of the cycle if any of the five words was invalid.
+
+\texttt{word\_ok} checks whether a word is valid:
+
+\begin{Bsnippet}
+ok <-- word_ok(wd) =
+BEGIN
+    VAR low, high_complement IN
+        low : (low : uint16_t);
+        high_complement : (high_complement : uint16_t);
+        ok := SFALSE;
+        low <-- and16(wd, BYTE_MASK);
+        // ...
+\end{Bsnippet}
+
+After typing its two local variables, the operation starts by assuming the word
+invalid, and only changes its verdict if the final test succeeds. \texttt{low} then keeps the low
+byte of the word, that is, the complement the word carries. The rest of the operation computes
+what this complement should be, and compares the two:
+
+\begin{Bsnippet}
+// ok <-- word_ok(wd) = ...
+        high_complement <-- shr16(wd, DATA_SHIFT);
+        high_complement <-- not16(high_complement);
+        high_complement <-- and16(high_complement, BYTE_MASK);
+        IF low = high_complement THEN
+            ok := STRUE
+        END
+    END
+END
+\end{Bsnippet}
+
+The word is shifted right by \texttt{DATA\_SHIFT}, eight bits, which brings the
+data byte down. Its bits are then inverted, and \texttt{BYTE\_MASK} keeps only the lowest eight
+of them, since inverting a 16-bit value also sets the eight bits above the data. As in
+\texttt{xor\_link}, the computation is done before the test, and each step stores its result in a
+variable. Table~\ref{tab:lift-word-ok-steps} follows these steps for the word of
+Table~\ref{tab:lift-word-example}. \texttt{low} and \texttt{high\_complement} end with the same
+value, and the word is accepted.
+
+\begin{table}[H]
+    \centering
+    \caption[The steps of \texttt{word\_ok} for the word of
+        Table~\ref{tab:lift-word-example}.]{The steps of \texttt{word\_ok} for the
+        word of Table~\ref{tab:lift-word-example}.}
+    \label{tab:lift-word-ok-steps}
+    \linespread{1}\selectfont
+    \renewcommand{\arraystretch}{1.3}
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{lll}
+        \toprule
+        Variable & Operation & Result \\
+        \midrule
+        \texttt{wd} & (the word received) & \texttt{0000 1001 1111 0110} \\
+        \texttt{low} & \texttt{and16(wd, BYTE\_MASK)} & \texttt{0000 0000 1111 0110} \\
+        \midrule
+        \texttt{high\_complement} & \texttt{shr16(wd, DATA\_SHIFT)} & \texttt{0000 0000 0000 1001} \\
+        \texttt{high\_complement} & \texttt{not16(high\_complement)} & \texttt{1111 1111 1111 0110} \\
+        \texttt{high\_complement} & \texttt{and16(high\_complement, BYTE\_MASK)} &
+            \texttt{0000 0000 1111 0110} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\texttt{register\_requests} then reads each button from the stored data bytes,
+instead of calling one accessor per button:
+
+\begin{Bsnippet}
+// register_requests = ...
+        vv <-- bit_of(word_0_in, 0); latch_cabin(0, vv);
+        vv <-- bit_of(word_0_in, 1); latch_cabin(1, vv);
+        // ...
+\end{Bsnippet}
+
+\texttt{bit\_of} extracts the bit of each button from the stored data byte, as
+assigned in Table~\ref{tab:lift-bit-layout}. The call is then latched as in variant A. It stays
+pending until it is served, even after the button is released. This now includes the two door buttons, which variant A reads in
+\texttt{sample\_inputs}.
+
+\textbf{Degraded mode.} When the controller is enabled, two local operations run before the
+mode dispatch. \texttt{track\_link} measures how long the link has failed without interruption:
+
+\begin{Bsnippet}
+track_link =
+BEGIN
+    IF link_ok = STRUE THEN
+        link_bad_since := now_in
+    END;
+    link_bad_ms <-- since(link_bad_since)
+END
+\end{Bsnippet}
+
+On every cycle in which all five words are valid, \texttt{link\_bad\_since} is set
+to the current tick. It therefore holds the instant of the last cycle in which the link was
+healthy, and \texttt{link\_bad\_ms} the time elapsed since then. In this way, a corrupted word is
+absorbed, and is only acted upon once the link has failed consecutively for
+\texttt{T\_LINK\_MS}. \texttt{enter\_degraded} then switches to the degraded
+mode, whatever the current mode, including homing:
+
+\begin{Bsnippet}
+enter_degraded =
+BEGIN
+    IF T_LINK_MS <= link_bad_ms THEN
+        IF mode = MODE_DEGRADED THEN
+            skip
+        ELSE
+            degraded_motor    := motor_cmd;
+            mode              := MODE_DEGRADED;
+            controller_status := STATUS_LINK_FAULT
+        END
+    END
+END
+\end{Bsnippet}
+
+Once \texttt{link\_bad\_ms} reaches \texttt{T\_LINK\_MS}, the controller enters
+the degraded mode and reports \texttt{STATUS\_LINK\_FAULT}. It also records in
+\texttt{degraded\_motor} the motor command in force at that moment, so that the cabin can finish
+the movement it was making, as described next. The test on \texttt{mode} makes this switch happen
+only once, on the cycle in which the threshold is reached. While the link keeps failing,
+\texttt{link\_bad\_ms} stays above \texttt{T\_LINK\_MS}, and \texttt{degraded\_motor} keeps the
+command recorded on that cycle.
 
 The mode dispatch gains a third branch, \texttt{run\_degraded}, in which the collective control
 does not run at all, so that a call registered from a word that can no longer be trusted cannot
 start a new movement:
 
 \begin{Bsnippet}
-motor_request := degraded_motor;
-IF aligned_in = IO_ON THEN
-    motor_request := MOTOR_STOP
-END;
-IF motor_cmd = MOTOR_STOP THEN
+run_degraded =
+BEGIN
+    motor_request := degraded_motor;
     IF aligned_in = IO_ON THEN
-        door_request := DOOR_OPEN
+        motor_request := MOTOR_STOP
+    END;
+    IF motor_cmd = MOTOR_STOP THEN
+        IF aligned_in = IO_ON THEN
+            door_request := DOOR_OPEN
+        END
     END
 END
 \end{Bsnippet}
@@ -1725,13 +1925,14 @@ The cabin keeps the movement it had when the mode was entered until it reaches a
 there and opens the door, keeping it open. In the degraded mode, \texttt{step\_door} no longer
 closes the door, neither at the end of the dwell time nor when a button is pressed.
 
-The degraded mode depends on nothing transmitted in the packed words, only the sensors are involved
-in this behavior. Leaving it requires the controller to be disabled and enabled again, which 
+The degraded mode depends on nothing transmitted in the packed words. Only the
+sensors are involved in this behavior. Leaving it requires the controller to be disabled and enabled again, which 
 starts a new homing and resets \texttt{link\_bad\_ms}.
 
-\textbf{Lamps.} \texttt{update\_leds} builds each lamp word with four local operations,
-\texttt{pack\_lamps\_0} to \texttt{pack\_lamps\_3}, which set the bits of a data byte from the
-arrays of pending calls, with \texttt{add\_bit}, and pack it with \texttt{pack\_word}.
+\textbf{Lamps.} In this variant, \texttt{update\_leds} builds the four lamp
+words with four local operations, from \texttt{pack\_lamps\_0} to \texttt{pack\_lamps\_3}. Each
+of them sets the bits of a data byte from the arrays of pending calls, with \texttt{add\_bit},
+and packs it with \texttt{pack\_word}, both listed in Table~\ref{tab:lift-aux-ops}.
 
 \subsection{Devices}
 \label{subsec:lift-devices}
@@ -1740,30 +1941,111 @@ Two devices make up the world around the controller:~\texttt{lift.py}, which sim
 physical lift, its cabin, its door and its sensors, and \texttt{lift\_panel.py}, which holds the
 call and door buttons and their lamps. The same two devices serve both variants.
 Figures~\ref{fig:lift-io-map-a}
-and~\ref{fig:lift-io-map-b} show how they attach to the register bank of the network adapter in
-each variant.
+and~\ref{fig:lift-io-map-b} show which inputs and outputs each of them produces or consumes, in
+each variant. The landing call lamps have two consumers, \texttt{lift\_panel.py}, next to the
+buttons, and \texttt{lift.py}, which also draws them in the shaft.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
     \centering
-    \includegraphics[height=0.78\textheight]{Imagens/lift/io-map-variant-a.png}
-    \caption{I/O map of the \texttt{lift} project, variant A:~37 external inputs and 34 external
-        outputs, one per button, lamp, sensor and command.}
+    \resizebox{\linewidth}{!}{%
+    \begin{tikzpicture}[x=1cm,y=1cm,
+        ioO/.style={io, draw=rioOrange, fill=rioOrangeFill, minimum width=5.0cm, text width=4.8cm},
+        ioB/.style={io, draw=rioBlue, fill=rioBlueFill, minimum width=5.0cm, text width=4.8cm}]
+        % inputs, on the left
+        \node[ioO] (a1) at (-5.6, 2.70) {\IoBox{cabin\_floor, cabin\_aligned}{floor, alignment}};
+        \node[ioO] (a2) at (-5.6, 1.80) {\IoBox{door\_closed, door\_open}{state of the door}};
+        \node[ioO] (c1) at (-5.6,-0.05) {\IoBox{cabin\_0 \dots{} cabin\_10}{11 cabin buttons}};
+        \node[ioO] (c2) at (-5.6,-0.95) {\IoBox{hall\_up\_*, hall\_down\_*}{20 landing calls}};
+        \node[ioO] (c3) at (-5.6,-1.85) {\IoBox{door\_hold, door\_close}{door buttons}};
+        \node[ioB] (e1) at (-5.6,-3.45) {\IoBox{enable\_controller}{switch}};
+        \node[riogroup=rioOrange, fit=(a1)(a2), inner sep=4pt] (ga) {};
+        \node[riogroup=rioOrange, fit=(c1)(c3), inner sep=4pt] (gc) {};
+        \node[riogroup=rioBlue,   fit=(e1),     inner sep=4pt] (ge) {};
+        \node[glabel=rioOrange] at (ga.north west) {\texttt{lift.py} $\rightarrow$ SENSORS};
+        \node[glabel=rioOrange] at (gc.north west) {\texttt{lift\_panel.py} $\rightarrow$ BUTTONS};
+        \node[glabel=rioBlue]   at (ge.north west) {LOCAL INPUT};
+        % the model
+        \node[rioB, minimum width=2.6cm, text width=2.4cm, minimum height=7.3cm,
+            font=\linespread{1}\fontsize{10}{12}\selectfont] (m) at (0,-0.35) {\textbf{B model}};
+        % outputs, on the right
+        \node[ioO] (b1) at (5.6, 2.70) {\IoBox{motor\_cmd, door\_cmd}{motor, door}};
+        \node[ioO] (b2) at (5.6, 1.80) {\IoBox{controller\_status}{state of the controller}};
+        \node[ioO] (d1) at (5.6,-0.05) {\IoBox{cabin\_led\_*}{11 cabin lamps}};
+        \node[ioO] (d2) at (5.6,-1.12) {\IoBox{hall\_led\_up\_*, \_down\_*}{20 landing lamps, also read by
+            \texttt{lift.py}}};
+        \node[ioB] (l1) at (5.6,-3.45) {\IoBox{led\_enabled, led\_moving}{status lamps}};
+        \node[riogroup=rioOrange, fit=(b1)(b2), inner sep=4pt] (gb) {};
+        \node[riogroup=rioOrange, fit=(d1)(d2), inner sep=4pt] (gd) {};
+        \node[riogroup=rioBlue,   fit=(l1),     inner sep=4pt] (gl) {};
+        \node[glabel=rioOrange] at (gb.north west) {COMMANDS $\rightarrow$ \texttt{lift.py}};
+        \node[glabel=rioOrange] at (gd.north west)
+            {LAMPS $\rightarrow$ \texttt{lift\_panel.py}};
+        \node[glabel=rioBlue]   at (gl.north west) {LOCAL OUTPUTS};
+        % arrows, from a group to the model and from the model to a group
+        \foreach \g in {ga, gc, ge} \draw[riobig, -{Stealth[length=6pt]}] (\g.east) -- (\g.east -| m.west);
+        \foreach \g in {gb, gd, gl} \draw[riobig, -{Stealth[length=6pt]}] (\g.west -| m.east) -- (\g.west);
+        % legend
+        \node[font=\linespread{1}\fontsize{10}{12}\selectfont] at (0,-4.7)
+            {\textcolor{rioOrange}{\textbf{orange}}, through the adapter \qquad
+             \textcolor{rioBlue}{\textbf{blue}}, in the emulator window};
+    \end{tikzpicture}}
+    \caption{Inputs and outputs of the \texttt{lift} project, variant A, grouped by function,
+        with the device that produces or consumes each group.}
     \label{fig:lift-io-map-a}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{Imagens/lift/io-map-variant-b.png}
-    \caption{I/O map of the \texttt{lift} project, variant B:~the buttons and the lamps are
-        packed into 5 input words and 4 output words.}
+    \resizebox{\linewidth}{!}{%
+    \begin{tikzpicture}[x=1cm,y=1cm,
+        ioO/.style={io, draw=rioOrange, fill=rioOrangeFill, minimum width=5.0cm, text width=4.8cm},
+        ioB/.style={io, draw=rioBlue, fill=rioBlueFill, minimum width=5.0cm, text width=4.8cm}]
+        % inputs, on the left
+        \node[ioO] (a1) at (-5.6, 2.70) {\IoBox{cabin\_floor, cabin\_aligned}{floor, alignment}};
+        \node[ioO] (a2) at (-5.6, 1.80) {\IoBox{door\_closed, door\_open}{state of the door}};
+        \node[ioO] (c1) at (-5.6,-0.95) {\IoBox{btn\_word\_0 \dots{} btn\_word\_4}{33 buttons, in 5
+            packed words}};
+        \node[ioB] (e1) at (-5.6,-3.45) {\IoBox{enable\_controller}{switch}};
+        \node[riogroup=rioOrange, fit=(a1)(a2), inner sep=4pt] (ga) {};
+        \node[riogroup=rioOrange, fit=(c1),     inner sep=4pt] (gc) {};
+        \node[riogroup=rioBlue,   fit=(e1),     inner sep=4pt] (ge) {};
+        \node[glabel=rioOrange] at (ga.north west) {\texttt{lift.py} $\rightarrow$ SENSORS};
+        \node[glabel=rioOrange] at (gc.north west) {\texttt{lift\_panel.py} $\rightarrow$ BUTTONS};
+        \node[glabel=rioBlue]   at (ge.north west) {LOCAL INPUT};
+        % the model
+        \node[rioB, minimum width=2.6cm, text width=2.4cm, minimum height=7.3cm,
+            font=\linespread{1}\fontsize{10}{12}\selectfont] (m) at (0,-0.35) {\textbf{B model}};
+        % outputs, on the right
+        \node[ioO] (b1) at (5.6, 2.70) {\IoBox{motor\_cmd, door\_cmd}{motor, door}};
+        \node[ioO] (b2) at (5.6, 1.80) {\IoBox{controller\_status}{state of the controller}};
+        \node[ioO] (d1) at (5.6,-0.50) {\IoBox{lamp\_word\_0 \dots{} lamp\_word\_3}{31 lamps, in 4
+            packed words, also read by \texttt{lift.py}}};
+        \node[ioB] (l1) at (5.6,-3.45) {\IoBox{led\_enabled, led\_moving}{status lamps}};
+        \node[riogroup=rioOrange, fit=(b1)(b2), inner sep=4pt] (gb) {};
+        \node[riogroup=rioOrange, fit=(d1),     inner sep=4pt] (gd) {};
+        \node[riogroup=rioBlue,   fit=(l1),     inner sep=4pt] (gl) {};
+        \node[glabel=rioOrange] at (gb.north west) {COMMANDS $\rightarrow$ \texttt{lift.py}};
+        \node[glabel=rioOrange] at (gd.north west)
+            {LAMPS $\rightarrow$ \texttt{lift\_panel.py}};
+        \node[glabel=rioBlue]   at (gl.north west) {LOCAL OUTPUTS};
+        % arrows, from a group to the model and from the model to a group
+        \foreach \g in {ga, gc, ge} \draw[riobig, -{Stealth[length=6pt]}] (\g.east) -- (\g.east -| m.west);
+        \foreach \g in {gb, gd, gl} \draw[riobig, -{Stealth[length=6pt]}] (\g.west -| m.east) -- (\g.west);
+        % legend
+        \node[font=\linespread{1}\fontsize{10}{12}\selectfont] at (0,-4.7)
+            {\textcolor{rioOrange}{\textbf{orange}}, through the adapter \qquad
+             \textcolor{rioBlue}{\textbf{blue}}, in the emulator window};
+    \end{tikzpicture}}
+    \caption{Inputs and outputs of the \texttt{lift} project, variant B. The buttons and the lamps
+        are packed into 5 input words and 4 output words.}
     \label{fig:lift-io-map-b}
 \end{figure}
 
 As in \texttt{xor\_link}, neither device takes part in the safety of the controller. In
 particular, the simulated lift has no protection of its own. It moves the cabin whenever the
 motor is commanded, even with the door open, and opens the door whenever it is commanded, even
-between floors. Every property of Section~\ref{subsubsec:lift-specification} is therefore
-ensured by the model alone, and a model that broke one of them would be obeyed.
+between floors. Every property of the controller, in both variants, is therefore ensured by the
+model alone, and a model that broke one of them would be obeyed.
 
 \subsubsection{\texttt{lift.py}}
 \label{subsubsec:lift-device-lift}
@@ -1871,44 +2153,40 @@ the plant. Those of variant B exercise the faults of the link.
 \textbf{Homing.} When the emulator starts, \texttt{enable\_controller} is off, and the controller
 commands nothing, so pressing a button in the panel has no effect. The cabin is at floor 3, where
 \texttt{lift.py} places it at startup. When I1 is switched on, both status lamps light, as in
-Figure~\ref{fig:lift-exec-homing}(a):~O1 because the controller is enabled, and O2 because it
+Figure~\ref{fig:lift-exec-homing-emulator}:~O1 because the controller is enabled, and O2 because it
 commands the motor. The controller enters the homing mode, with \texttt{controller\_status} at
 \texttt{STATUS\_HOMING}, and, since the door is already closed, commands the cabin down, floor by
-floor, as in Figure~\ref{fig:lift-exec-homing}(b). Once the cabin is aligned at floor 0, the
+floor, as in Figure~\ref{fig:lift-exec-homing}(a). Once the cabin is aligned at floor 0, the
 status becomes \texttt{STATUS\_NORMAL}, the motor stops and O2 goes off, as in
-Figure~\ref{fig:lift-exec-homing}(c).
+Figure~\ref{fig:lift-exec-homing}(b).
 
 \begin{figure}[H]
     \centering
-    \begin{minipage}[t]{0.49\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{Imagens/lift/emulator-homing.png}\\[2pt]
-        {\small (a) The emulator, with I1, O1 and O2 on}
-    \end{minipage}\hfill
-    \begin{minipage}[t]{0.49\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{Imagens/lift/elevator-homing.png}\\[2pt]
-        {\small (b) The cabin descending, in homing}
-    \end{minipage}
+    \includegraphics[width=.75\textwidth]{Imagens/lift/exec/emulator-homing.png}
+    \caption[plain]{The emulator after the controller is enabled, with I1, O1
+        and O2 on.}
+    \label{fig:lift-exec-homing-emulator}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=.75\textwidth]{Imagens/lift/exec/elevator-homing.png}\\[2pt]
+    {\small (a) The cabin descending, in homing}
 
     \vspace{0.4cm}
 
-    \begin{minipage}[t]{0.49\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{Imagens/lift/elevator-after-homing.png}\\[2pt]
-        {\small (c) The cabin at floor 0, in normal mode}
-    \end{minipage}
-    \caption{The homing, from the moment the controller is enabled until the cabin reaches
-        floor 0.}
+    \includegraphics[width=.75\textwidth]{Imagens/lift/exec/elevator-after-homing.png}\\[2pt]
+    {\small (b) The cabin at floor 0, in normal mode}
+    \caption[plain]{The homing, until the cabin reaches floor 0.}
     \label{fig:lift-exec-homing}
 \end{figure}
 
 \textbf{Cabin calls.} With the cabin at floor 0, the cabin buttons 3 and 7 are pressed. Both
 lamps light at once, since the calls are latched by the model, and the cabin climbs, as in
-Figure~\ref{fig:lift-exec-3-7}(a). It stops at floor 3 first. There, the door is commanded open
+Figure~\ref{fig:lift-exec-3-7-climb}. It stops at floor 3 first. There, the door is commanded open
 until \texttt{door\_open} reports it fully open, and the lamp of floor 3 goes off. The door then
-stays open for \texttt{T\_DWELL\_MS}, as in Figure~\ref{fig:lift-exec-3-7}(b), and is then
-commanded closed, as in Figure~\ref{fig:lift-exec-3-7}(c). While it closes, the call of floor 7
+stays open for \texttt{T\_DWELL\_MS}, as in Figure~\ref{fig:lift-exec-3-7}(a), and is then
+commanded closed, as in Figure~\ref{fig:lift-exec-3-7}(b). While it closes, the call of floor 7
 is still pending, but the motor remains stopped. Only once \texttt{door\_closed} reports the
 door closed does the cabin leave for floor 7, where the same sequence is repeated. Throughout the
 run, the door is only commanded open while the cabin is aligned and the motor stopped, and the
@@ -1916,25 +2194,22 @@ motor is only commanded while the door is closed, as P1 and P3 require.
 
 \begin{figure}[H]
     \centering
-    \begin{minipage}[t]{0.49\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{Imagens/lift/elevator-and-panel-3-7.png}\\[2pt]
-        {\small (a) Climbing, with the calls 3 and 7 pending}
-    \end{minipage}\hfill
-    \begin{minipage}[t]{0.49\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{Imagens/lift/elevator-and-panel-3-door-open.png}\\[2pt]
-        {\small (b) At floor 3, the door open}
-    \end{minipage}
+    \includegraphics[width=\textwidth]{Imagens/lift/exec/elevator-and-panel-3-7.png}
+    \caption[plain]{The cabin climbing from floor 0, with the cabin calls 3
+        and 7 pending.}
+    \label{fig:lift-exec-3-7-climb}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Imagens/lift/exec/elevator-and-panel-3-door-open.png}\\[2pt]
+    {\small (a) The door open}
 
     \vspace{0.4cm}
 
-    \begin{minipage}[t]{0.49\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{Imagens/lift/elevator-and-panel-3-door-closing.png}\\[2pt]
-        {\small (c) At floor 3, the door closing}
-    \end{minipage}
-    \caption{The cabin calls 3 and 7, from floor 0 until the cabin leaves floor 3.}
+    \includegraphics[width=\textwidth]{Imagens/lift/exec/elevator-and-panel-3-door-closing.png}\\[2pt]
+    {\small (b) The door closing}
+    \caption[plain]{The stop at floor 3, before the cabin leaves for floor 7.}
     \label{fig:lift-exec-3-7}
 \end{figure}
 
@@ -1949,16 +2224,13 @@ cabin reverse and climb back to floor 2.
 
 \begin{figure}[H]
     \centering
-    \begin{minipage}[t]{0.49\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{Imagens/lift/elevator-and-panel-up-2-down-1.png}\\[2pt]
-        {\small (a) Descending from floor 7}
-    \end{minipage}\hfill
-    \begin{minipage}[t]{0.49\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{Imagens/lift/elevator-and-panel-1-door-open.png}\\[2pt]
-        {\small (b) At floor 1, the door open}
-    \end{minipage}
+    \includegraphics[width=\textwidth]{Imagens/lift/exec/elevator-and-panel-up-2-down-1.png}\\[2pt]
+    {\small (a) Descending from floor 7}
+
+    \vspace{0.4cm}
+
+    \includegraphics[width=\textwidth]{Imagens/lift/exec/elevator-and-panel-1-door-open.png}\\[2pt]
+    {\small (b) At floor 1, the door open}
     \caption{The landing calls, with an up call at floor 2 and a down call at floor 1. The cabin
         serves floor 1 first.}
     \label{fig:lift-exec-up-2-down-1}
@@ -1977,16 +2249,13 @@ becomes \texttt{STATUS\_HOMING}, and \texttt{STATUS\_NORMAL} once the cabin is b
 
 \begin{figure}[H]
     \centering
-    \begin{minipage}[t]{0.49\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{Imagens/lift/elevator-door-jammed.png}\\[2pt]
-        {\small (a) The door jammed half open}
-    \end{minipage}\hfill
-    \begin{minipage}[t]{0.49\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{Imagens/lift/elevator-door-released.png}\\[2pt]
-        {\small (b) The door released, closed again}
-    \end{minipage}
+    \includegraphics[width=.75\textwidth]{Imagens/lift/exec/elevator-door-jammed.png}\\[2pt]
+    {\small (a) The door jammed half open}
+
+    \vspace{0.4cm}
+
+    \includegraphics[width=.75\textwidth]{Imagens/lift/exec/elevator-door-released.png}\\[2pt]
+    {\small (b) The door released, closed again}
     \caption{The jammed door at floor 2. The status reports \texttt{STATUS\_DOOR\_FAULT} while
         the door is jammed, and still after it is released.}
     \label{fig:lift-exec-door-jammed}
@@ -2006,16 +2275,13 @@ again.
 
 \begin{figure}[H]
     \centering
-    \begin{minipage}[t]{0.49\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{Imagens/lift/elevator-motor-jammed-stop.png}\\[2pt]
-        {\small (a) The motor stopped by the watchdog}
-    \end{minipage}\hfill
-    \begin{minipage}[t]{0.49\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{Imagens/lift/elevator-motor-jammed.png}\\[2pt]
-        {\small (b) The motor commanded again}
-    \end{minipage}
+    \includegraphics[width=.75\textwidth]{Imagens/lift/exec/elevator-motor-jammed-stop.png}\\[2pt]
+    {\small (a) The motor stopped by the watchdog}
+
+    \vspace{0.4cm}
+
+    \includegraphics[width=.75\textwidth]{Imagens/lift/exec/elevator-motor-jammed.png}\\[2pt]
+    {\small (b) The motor commanded again}
     \caption{The motor jammed between floors 5 and 6, during a trip to floor 10. The status is
         \texttt{STATUS\_MOTION\_FAULT}, and the motor command alternates between
         \texttt{MOTOR\_STOP} and \texttt{MOTOR\_UP}.}
@@ -2033,43 +2299,40 @@ service of the calls.
 \textbf{One altered bit.} A call is made far enough for the trip to take a few seconds, and,
 while the cabin is moving, a single bit of one button word is left inverted in the panel. The word then fails its check on every
 cycle. A single invalid word is ignored by design, so the lift at first keeps serving its call
-with \texttt{STATUS\_NORMAL}, as in Figure~\ref{fig:lift-exec-link-fault}(a). After
+with \texttt{STATUS\_NORMAL}, as in Figure~\ref{fig:lift-exec-link-flipped}. After
 \texttt{T\_LINK\_MS} of uninterrupted failure, the controller enters the degraded mode and
 reports \texttt{STATUS\_LINK\_FAULT}. The cabin continues to the next landing, stops there,
-opens the door and keeps it open, as in Figure~\ref{fig:lift-exec-link-fault}(b), where the call
+opens the door and keeps it open, as in Figure~\ref{fig:lift-exec-link-fault}(a), where the call
 at floor 8 is left pending.
 
 Restoring the bit does not bring the lift back into service, and this is the difference with the
 faults of the plant. After a jammed door or motor is released, the lift serves again at once, and
 only the status remains to be cleared. In the degraded mode, the controller no longer starts any
 trip, so \texttt{motor\_cmd} stays at \texttt{MOTOR\_STOP} even with every word valid again, as
-in Figure~\ref{fig:lift-exec-link-fault}(c). Disabling and enabling the controller, which starts
+in Figure~\ref{fig:lift-exec-link-fault}(b). Disabling and enabling the controller, which starts
 a new homing, is then the only way of putting the lift back into service.
 
 
 \begin{figure}[H]
     \centering
-    \begin{minipage}[t]{0.49\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{Imagens/lift/elevator-and-panel-link-bit-flipped.png}\\[2pt]
-        {\small (a) The bit inverted, the cabin still moving}
-    \end{minipage}\hfill
-    \begin{minipage}[t]{0.49\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{Imagens/lift/elevator-and-panel-link-fault.png}\\[2pt]
-        {\small (b) The degraded mode, at floor 7}
-    \end{minipage}
+    \includegraphics[width=\textwidth]{Imagens/lift/exec/elevator-and-panel-link-bit-flipped.png}
+    \caption[plain]{The data bit of \emph{Hold} inverted in
+        \texttt{btn\_word\_3}, during a trip to floor 8. The cabin is still moving, with
+        \texttt{STATUS\_NORMAL}.}
+    \label{fig:lift-exec-link-flipped}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Imagens/lift/exec/elevator-and-panel-link-fault.png}\\[2pt]
+    {\small (a) The degraded mode, at floor 7}
 
     \vspace{0.4cm}
 
-    \begin{minipage}[t]{0.49\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{Imagens/lift/elevator-and-panel-link-restored.png}\\[2pt]
-        {\small (c) The bit restored, still degraded}
-    \end{minipage}
-    \caption{The data bit of \emph{Hold} inverted in \texttt{btn\_word\_3}, during a trip to
-        floor 8. The controller only enters the degraded mode after \texttt{T\_LINK\_MS}, and
-        stays in it after the bit is restored.}
+    \includegraphics[width=\textwidth]{Imagens/lift/exec/elevator-and-panel-link-restored.png}\\[2pt]
+    {\small (b) The bit restored, still degraded}
+    \caption[plain]{The controller after \texttt{T\_LINK\_MS} of invalid
+        words. It stays in the degraded mode after the bit is restored.}
     \label{fig:lift-exec-link-fault}
 \end{figure}
 
@@ -2087,7 +2350,7 @@ in Section~\ref{subsec:lift-discussion}.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{Imagens/lift/elevator-and-panel-both-bits-flipped.png}
+    \includegraphics[width=\textwidth]{Imagens/lift/exec/elevator-and-panel-both-bits-flipped.png}
     \caption{The data bit and the complement bit of \emph{Close} both inverted in
         \texttt{btn\_word\_4}:~the word passes its check, and the status remains
         \texttt{STATUS\_NORMAL}.}
@@ -2165,7 +2428,8 @@ eight signals rather than sixteen.
 The limits of this example concern what the proved properties guarantee, what the check of
 variant B can detect, and what lies between the model and the plant.
 
-The eight properties of Section~\ref{subsubsec:lift-specification} are all safety properties.
+The eight properties of the controller, P1 to P6 of Section~\ref{subsubsec:lift-specification}
+and P7 and P8 of Section~\ref{subsubsec:lift-variant-b}, are all safety properties.
 Each of them states that a dangerous combination of values never occurs, and none of them states
 that something useful eventually happens. A controller that never commands anything satisfies
 all of them, since none of their premises would ever hold. The proof therefore does not show that

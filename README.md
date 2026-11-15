@@ -30,10 +30,17 @@ On Overleaf, set `thesis/Monografia.tex` as the main document.
 
 ```
 examples/
-└── background/    models illustrating the background chapter (chapter 2)
-    ├── alarm/       the level alarm in plain B
-    └── alarm_rio/   the same alarm as a CSSP project with remote I/O
+├── background/    models illustrating the background chapter (chapter 2)
+│   ├── alarm/       the level alarm in plain B
+│   └── alarm_rio/   the same alarm as a CSSP project with remote I/O
+├── xor_link/      material of the xor_link case study (chapter 4)
+└── lift/          material of the lift case study (chapter 4)
 ```
+
+`examples/xor_link/` and `examples/lift/` hold the I/O maps of each case study, drawn by CSSP-RIO
+from its configuration. They show the register of each external input and output, which the
+figures of the monograph, grouped by function, leave out. The models themselves are described in
+[Case studies](#case-studies).
 
 `examples/background/` holds small models used to illustrate chapter 2. They are not case
 studies.

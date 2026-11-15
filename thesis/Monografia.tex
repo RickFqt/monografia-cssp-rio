@@ -72,8 +72,13 @@
     riogroup/.style={draw=#1, dashed, rounded corners=6pt, line width=0.8pt, inner sep=8pt},
     riolabel/.style={text=#1, anchor=south west, inner sep=1pt, yshift=2pt},
     riolink/.style={draw=rioLink, line width=0.8pt},
-    riobig/.style={draw=rioLink, line width=1.5pt}
+    riobig/.style={draw=rioLink, line width=1.5pt},
+    io/.style={rio, inner sep=3pt, font=\linespread{1}\fontsize{9}{11}\selectfont},
+    glabel/.style={riolabel=#1, font=\linespread{1}\fontsize{9}{11}\selectfont\bfseries}
 }
+% \IoBox{nomes}{descricao}: uma caixa dos diagramas de entradas e saidas, com os nomes em
+% fonte monoespacada e a descricao em cinza
+\newcommand{\IoBox}[2]{\texttt{#1}\\{\color{black!65}#2}}
 % \RioBoxL{titulo}{corpo}: titulo em negrito e corpo em cinza, numa caixa dos diagramas
 \newcommand{\RioBoxL}[2]{\textbf{#1}\\{\color{black!70}#2}}
 
