@@ -8,7 +8,9 @@
 \textcolor{red}{MARCEL:Crie um repositório público no git contendo todos os artefatos (descrição, modelo B, código fonte C, código fonte pyhton, README, etc), separados em pastas, um para cada exemplo, de todos os exemplos a serem apresentados. Referencie este repositório aqui.}
 
 All the case studies presented in this chapter were developed and executed in the SK0 simulator
-(Section~\ref{subsec:cssp-simulator}), without the physical board.
+(Section~\ref{subsec:cssp-simulator}), without the physical board. \textcolor{blue}{The artifacts
+of each case study, such as its B models, its device programs and its I/O configuration, are
+available in a public repository~\cite{monografiarepo}, in one folder per case study.}
 
 \section{Detecting an altered frame on a remote link (\texttt{xor\_link})}
 \label{sec:exemplo-xor-link}
@@ -27,13 +29,15 @@ only the communication infrastructure between the model and the external process
 The scenario is that of a sensor located at the far end of a link outside the application's
 control, such as a cable running through an industrial plant, a radio link, or a bus shared with
 other equipment. Corruption is expected on this kind of link, since wires fail and connectors
-corrode. The fault hypothesis considered is accidental, not adversarial: nobody is assumed to be
+corrode. The fault hypothesis considered is accidental, not adversarial:~nobody is assumed to be
 deliberately trying to deceive the receiver, only that the physical medium may alter the data in
 transit.
 
 To tolerate this kind of fault, the sender transmits each 32-bit measurement redundantly. The
 measurement is split into two 16-bit payload words, high and low, and for each of them the sender also
-transmits a \emph{guard}, computed as
+transmits a \emph{guard}, computed \textcolor{blue}{with the bitwise exclusive-or, written
+$\oplus$. Each bit of $a \oplus b$ is 1 when the corresponding bits of $a$ and $b$ differ, and 0
+when they are equal. The guard of a word is}
 
 \[
     \mathit{guard} = \mathit{payload} \oplus \mathit{LINK\_KEY}
@@ -155,7 +159,7 @@ used to publish the accepted measurement and the count of rejected frames.
         Direction & Kind & Name & Meaning \\
         \midrule
         input & local & \texttt{enable\_link} &
-            Operator switch: enables the reception of remote data \\
+            Operator switch:~enables the reception of remote data \\
         \hline
         input & external & \texttt{link\_payload\_hi} &
             High word of the measurement, as received \\
@@ -201,38 +205,12 @@ other cases.
 
 The \texttt{user\_ctx} machine declares the constant \texttt{LINK\_KEY}, used to check the guard
 relation, with the value \texttt{0x5A5A} (23130 in decimal), set in its implementation,
-\texttt{user\_ctx\_i.imp}. Besides the constant, this is the only machine in the project where
-properties about a platform operator must be established, which stems from a specific
-limitation of the platform:~\texttt{g\_operators} declares \texttt{bitwise\_xor\_uint16} only
-through its signature:
+\texttt{user\_ctx\_i.imp}. \textcolor{blue}{The machine sees two machines of the platform,
+\texttt{g\_types}, which defines types such as \texttt{uint16\_t}, and \texttt{g\_operators},
+which declares operators such as \texttt{bitwise\_xor\_uint16}. Its \texttt{PROPERTIES} clause
+starts by typing the constant and giving its value.}
 
-\textcolor{red}{MARCEL: Apresente o código B já em verbatim, ASCII. Não tem para que o leitor ter que aprender duas notações, B unicode e B ASCII}
-
-%\[
-%    \mathit{bitwise\_xor\_uint16} : \mathit{uint16\_t} \times \mathit{uint16\_t}
-%    \rightarrow \mathit{uint16\_t}
-%\]
-\begin{verbatim}
-    bitwise_xor_uint16 : uint16_t * uint16_t --> uint16_t
-\end{verbatim}
-
-It, however, does not provide any definition in B. \texttt{g\_operators} is a basic machine
-(Section~\ref{subsec:cssp-programming}):~what it declares is assumed by the proof, and nothing in
-B relates it to the code that actually runs.
-
-From the prover's point of view, the operator could be any function with this signature,
-including, for instance, the constant function equal to zero, without any proof obligation of the
-platform being violated. Listing~\ref{lst:xor-link-user-ctx} presents the \texttt{user\_ctx}
-machine in full.
-
-\textcolor{red}{MARCEL: Evite fazer o que você fez aqui, tipo, o contexto tem isso e o código está aí em baixo, te vira para entender. O texto deve descrever e explicar o que está no código fonte. Vou fazer este comentário apenas aqui, mas isso se aplica a tudo o que está por vir.}
-
-\begin{lstlisting}[
-    language=B,
-    caption={Machine \texttt{user\_ctx.mch}: constant, assumed properties and theorem derived
-        about \texttt{bitwise\_xor\_uint16}.},
-    label={lst:xor-link-user-ctx}
-]
+\begin{Bsnippet}
 MACHINE
     user_ctx
 SEES
@@ -243,30 +221,33 @@ CONSTANTS
 PROPERTIES
     LINK_KEY : uint16_t &
     LINK_KEY = 23130 &
+    /* ... */
+\end{Bsnippet}
 
-    /* associativity */
-    !(xx,yy,zz).(xx : uint16_t & yy : uint16_t & zz : uint16_t
-        => bitwise_xor_uint16(bitwise_xor_uint16(xx,yy),zz)
-        = bitwise_xor_uint16(xx,bitwise_xor_uint16(yy,zz))) &
+Besides the constant, this is the only machine in the project where
+properties about a platform operator must be established, which stems from a specific
+limitation of the platform:~\texttt{g\_operators} declares \texttt{bitwise\_xor\_uint16} only
+through its signature:
 
-    /* 0 is the neutral element */
-    !(xx).(xx : uint16_t
-        => bitwise_xor_uint16(xx,0) = xx) &
+\textcolor{red}{MARCEL: Apresente o código B já em verbatim, ASCII. Não tem para que o leitor ter que aprender duas notações, B unicode e B ASCII}
 
-    /* involution */
-    !(xx).(xx : uint16_t
-        => bitwise_xor_uint16(xx,xx) = 0)
+\begin{verbatim}
+    bitwise_xor_uint16 : uint16_t * uint16_t --> uint16_t
+\end{verbatim}
 
-ASSERTIONS
-    !(xx,kk).(xx : uint16_t & kk : uint16_t
-        => bitwise_xor_uint16(bitwise_xor_uint16(xx,kk),kk) = xx)
-END
-\end{lstlisting}
+It, however, does not provide any definition in B. \texttt{g\_operators} is a basic machine
+(Section~\ref{subsec:cssp-programming}):~what it declares is assumed by the proof, and nothing in
+B relates it to the code that actually runs.
+
+From the prover's point of view, the operator could be any function with this signature,
+including, for instance, the constant function equal to zero, without any proof obligation of the
+platform being violated.
+
+\textcolor{red}{MARCEL: Evite fazer o que você fez aqui, tipo, o contexto tem isso e o código está aí em baixo, te vira para entender. O texto deve descrever e explicar o que está no código fonte. Vou fazer este comentário apenas aqui, mas isso se aplica a tudo o que está por vir.}
 
 The specification and the
 implementation of \texttt{logic}, presented in the following sections, compare the same
-expression, $\mathit{bitwise\_xor\_uint16}(\mathit{payload}, \mathit{guard}) =
-\mathit{LINK\_KEY}$, and the proof that one refines the other goes through without any knowledge
+expression, \textcolor{blue}{\texttt{bitwise\_xor\_uint16(payload, guard) = LINK\_KEY}}, and the proof that one refines the other goes through without any knowledge
 of the operator:~even with the properties declared in \texttt{user\_ctx} removed,
 \texttt{logic\_i} remains fully proved. What
 does depend on the operator is whether the guard scheme makes sense at all. If
@@ -274,24 +255,53 @@ does depend on the operator is whether the guard scheme makes sense at all. If
 proved correct, and would reject every frame, intact or not. Showing that the check performed by
 the model is meaningful requires knowing something about the operator, and three properties were
 therefore declared in the \texttt{PROPERTIES} clause of \texttt{user\_ctx}, each of them an
-assumption, and not a fact guaranteed by the platform:
+assumption, and not a fact guaranteed by the platform\textcolor{blue}{. Each of them is a
+universally quantified predicate. In B, \texttt{!(xx).(P => Q)} states that \texttt{Q} holds for
+every \texttt{xx} that satisfies \texttt{P}, and \texttt{\&} is the conjunction.}
 
-\begin{itemize}
-    \item associativity: for any three 16-bit words, the order in which the exclusive-or
-        operations are applied does not change the result;
-    \item neutral element: applying exclusive-or between a word and zero returns the word
-        itself;
-    \item involution: applying exclusive-or between a word and itself yields zero.
-\end{itemize}
+\textcolor{blue}{The first property is associativity. For any three 16-bit words, the order in
+which the exclusive-or operations are applied does not change the result.}
+
+\begin{Bsnippet}
+!(xx,yy,zz).(xx : uint16_t & yy : uint16_t & zz : uint16_t
+    => bitwise_xor_uint16(bitwise_xor_uint16(xx,yy),zz)
+    = bitwise_xor_uint16(xx,bitwise_xor_uint16(yy,zz))) &
+\end{Bsnippet}
+
+\textcolor{blue}{The second states that zero is the neutral element. Applying exclusive-or
+between a word and zero returns the word itself.}
+
+\begin{Bsnippet}
+!(xx).(xx : uint16_t
+    => bitwise_xor_uint16(xx,0) = xx) &
+\end{Bsnippet}
+
+\textcolor{blue}{The third is the involution. Applying exclusive-or between a word and itself
+yields zero.}
+
+\begin{Bsnippet}
+!(xx).(xx : uint16_t
+    => bitwise_xor_uint16(xx,xx) = 0)
+\end{Bsnippet}
 
 From these properties, Atelier B proves the theorem declared in the \texttt{ASSERTIONS} clause of
-the same machine: masking a word twice with the same key returns the original word,
+the same machine\textcolor{blue}{. Unlike the properties, which are assumed, a predicate
+declared in this clause must be proved, and gives rise to a proof obligation.}
+
+\begin{Bsnippet}
+ASSERTIONS
+    !(xx,kk).(xx : uint16_t & kk : uint16_t
+        => bitwise_xor_uint16(bitwise_xor_uint16(xx,kk),kk) = xx)
+\end{Bsnippet}
+
+\textcolor{blue}{Written with $\oplus$, the theorem states that masking a word twice with the
+same key returns the original word,}
 
 \[
     (\mathit{xx} \oplus \mathit{kk}) \oplus \mathit{kk} = \mathit{xx}.
 \]
 
-In terms of the guard scheme, the theorem states that the guard carries the payload: masking the
+In terms of the guard scheme, the theorem states that the guard carries the payload:~masking the
 guard again with \texttt{LINK\_KEY} recovers the payload it was computed from.
 
 Within \texttt{user\_ctx}, the three properties are hypotheses, used to prove the assertion. Their
@@ -304,10 +314,10 @@ since nothing is known about the operator.
 \label{subsubsec:xor-link-estado}
 
 The \texttt{logic} machine holds two groups of state variables, listed in
-Table~\ref{tab:xor-link-estado}. The first corresponds to the outputs of the model: the two
+Table~\ref{tab:xor-link-estado}. The first corresponds to the outputs of the model:~the two
 lamps, the two accepted words and the reject counter, whose values are exposed by the read
 operations \texttt{get\_link\_ok\_lamp}, \texttt{get\_accepted\_hi} and the others. The second
-group corresponds to no output and exists only for internal use: the \texttt{last\_*} variables
+group corresponds to no output and exists only for internal use:~the \texttt{last\_*} variables
 retain the values the inputs had in the previous cycle, allowing the model to tell a new frame
 apart from a frame that simply remained on the inputs from one cycle to the next.
 
@@ -319,8 +329,8 @@ apart from a frame that simply remained on the inputs from one cycle to the next
         \toprule
         Variable & Type & Role \\
         \midrule
-        \texttt{link\_ok\_lamp} & \texttt{uint8\_t} & verdict of the last frame judged: accepted \\
-        \texttt{link\_fault\_lamp} & \texttt{uint8\_t} & verdict of the last frame judged: rejected \\
+        \texttt{link\_ok\_lamp} & \texttt{uint8\_t} & verdict of the last frame judged:~accepted \\
+        \texttt{link\_fault\_lamp} & \texttt{uint8\_t} & verdict of the last frame judged:~rejected \\
         \texttt{accepted\_hi}, \texttt{accepted\_lo} & \texttt{uint16\_t} &
             words of the last accepted frame \\
         \texttt{reject\_count} & \texttt{uint16\_t} & number of rejected frames \\
@@ -339,7 +349,7 @@ apart from a frame that simply remained on the inputs from one cycle to the next
 
 In the \texttt{logic} machine, the \texttt{INVARIANT} clause is restricted to the typing of the
 state variables. What characterizes an accepted frame, what is published and how the reject
-counter evolves are specified as the postcondition of the \texttt{user\_logic} operation: a property that the new
+counter evolves are specified as the postcondition of the \texttt{user\_logic} operation:~a property that the new
 state must satisfy with respect to the previous one, which the implementation has to establish.
 
 The postcondition
@@ -367,7 +377,10 @@ link_ok_lamp = IO_ON
 \end{Bsnippet}
 
 The high and low output words only change upon acceptance. In that case, their values match
-those of the high and low input words.
+those of the high and low input words. \textcolor{blue}{A variable name followed by \texttt{\$0}
+denotes its value at the start of the cycle, and the name alone its value at the end. For
+instance, \texttt{accepted\_hi\$0} is the high
+word published before the cycle, and \texttt{accepted\_hi} the high word published after it.}
 \textcolor{red}{MARCEL: explicar a notação dólar}
 \begin{Bsnippet}
 (
@@ -432,9 +445,9 @@ reject_count$0 = reject_count
 \subsubsection{Logic implementation}
 \label{subsubsec:xor-link-implementacao}
 
-The implementation, \texttt{logic\_i.imp}, satisfies the postcondition of
+The implementation of \texttt{logic} satisfies the postcondition of
 Section~\ref{subsubsec:xor-link-especificacao} through a concrete algorithm, executed once per
-cycle in three stages: it reads the five inputs, decides on the frame, and stores the inputs it
+cycle in three stages:~it reads the five inputs, decides on the frame, and stores the inputs it
 has just read for comparison in the next cycle. Unlike the specification, the implementation is
 written in B0 (Section~\ref{subsec:b-refinement}), and several of its features are direct
 consequences of the restrictions B0 imposes.
@@ -442,7 +455,7 @@ consequences of the restrictions B0 imposes.
 The initialisation sets all words and the counter to zero, \texttt{link\_ok\_lamp} to off and
 \texttt{link\_fault\_lamp} to on, so that on the board the two lamps are already exclusive before
 the first cycle. The retained value of \texttt{enable\_link} starts at \texttt{IO\_OFF}. The
-simulator does not execute the initialisation (Section~\ref{subsec:cssp-simulator}): there, the
+simulator does not execute the initialisation (Section~\ref{subsec:cssp-simulator}):~there, the
 lamps only become exclusive at the end of the first cycle, which the specification guarantees
 whatever the initial state.
 
@@ -465,7 +478,7 @@ END;
 \end{Bsnippet}
 
 The shape of this fragment follows from two B0 restrictions. First, a test condition must be
-simple, so computations have to be performed before the test and stored in a variable: the
+simple, so computations have to be performed before the test and stored in a variable:~the
 exclusive-or cannot appear inside the condition itself, hence \texttt{xor\_lo} and
 \texttt{xor\_hi}. Second, an \texttt{IF} accepts a single condition, so the conjunction required
 by the specification, both halves satisfying the relation, becomes two nested \texttt{IF}s.
@@ -526,7 +539,7 @@ END;
 \end{Bsnippet}
 
 The inner test may look redundant, but \texttt{enable\_link} is a \texttt{uint8\_t}, not a
-boolean: a value different from \texttt{IO\_ON} is not necessarily equal to \texttt{IO\_OFF}.
+boolean:~a value different from \texttt{IO\_ON} is not necessarily equal to \texttt{IO\_OFF}.
 The explicit test mirrors the specification clause, which only requires the reset when
 \texttt{enable\_link} is exactly \texttt{IO\_OFF}.
 
@@ -540,7 +553,7 @@ Section~\ref{subsubsec:xor-link-especificacao}.
 \subsection{Devices}
 \label{subsec:xor-link-dispositivos}
 
-Two devices make up the untrusted side of the link: \texttt{sender.py}, which produces the four
+Two devices make up the untrusted side of the link:~\texttt{sender.py}, which produces the four
 external inputs of the model, and \texttt{reader.py}, which consumes its three external outputs.
 Figure~\ref{fig:xor-link-io-map} \textcolor{blue}{shows which inputs and outputs each of them
 produces or consumes.} Each device binds to the registers it uses by their I/O name, one
@@ -591,7 +604,7 @@ direction.
 \end{figure}
 
 Neither device takes part in the decision on a frame. In particular, the sender never computes
-whether a frame is valid and transmits that verdict as a flag: such a flag would be one more
+whether a frame is valid and transmits that verdict as a flag:~such a flag would be one more
 value coming from the untrusted side of the link, and trusting it would mean trusting exactly
 what the safety function exists to verify.
 
@@ -614,7 +627,7 @@ to their registers.
 \begin{figure}[htb]
     \centering
     \includegraphics[width=.85\textwidth]{Imagens/xor-link/sender-no-flip.png}
-    \caption{The sender with the measurement 123456 entered: the payload words
+    \caption{The sender with the measurement 123456 entered:~the payload words
         (\texttt{0x0001} and \texttt{0xE240}) and their guards (\texttt{0x5A5B} and
         \texttt{0xB81A}) computed with \texttt{LINK\_KEY = 0x5A5A}.}
     \label{fig:xor-link-sender}
@@ -634,7 +647,7 @@ presented in Section~\ref{subsec:xor-link-execucao}.
 The reader represents the process that consumes what the safety function publishes. It binds
 as a consumer to the three external outputs of the model, \texttt{accepted\_hi},
 \texttt{accepted\_lo} and \texttt{reject\_count}, one connection per register, and produces no
-input. It has no graphical interface: it runs in a terminal, where it first reports the
+input. It has no graphical interface:~it runs in a terminal, where it first reports the
 registers it has subscribed to and then waits for the adapter to forward their values.
 
 The three outputs change independently, and a single frame judged by the safety function may
@@ -653,7 +666,7 @@ reconstructed from them, and the current value of the reject counter.
 
 The verdict shown at the top of each report is not read from the model. The two lamps that
 carry the verdict are local outputs, which never leave the emulator, so the reader infers the
-result from the outputs it can observe: an increase of \texttt{reject\_count} is reported as a
+result from the outputs it can observe:~an increase of \texttt{reject\_count} is reported as a
 rejection, its return to zero as a reset caused by disabling the link, and any other update as
 an acceptance. The initial values received right after connecting are recorded as a reference
 and are not reported as a transmission.
@@ -670,19 +683,19 @@ Section~\ref{subsec:cssp-simulator} and shown in Figure~\ref{fig:sk0-simulator}.
 \texttt{enable\_link} is the input I1, and \texttt{link\_ok\_lamp} and \texttt{link\_fault\_lamp}
 are the outputs O1 and O2, respectively.
 
-Four scenarios are of interest: sending an intact frame, sending a frame with one altered bit,
+Four scenarios are of interest:~sending an intact frame, sending a frame with one altered bit,
 sending a frame in which the same bit is altered in a payload word and in its guard, and
 disabling the link.
 
 \subsubsection{Sending an intact frame}
 \label{subsubsec:xor-link-exec-intact}
 
-When the emulator starts, \texttt{enable\_link} is off, and the board accepts nothing: from the
+When the emulator starts, \texttt{enable\_link} is off, and the board accepts nothing:~from the
 first cycle on, only the fault lamp is lit, as required by the specification for a disabled
 link. The measurement 123456 is first entered in
 \texttt{sender.py} and sent without any altered bit, as in Figure~\ref{fig:xor-link-sender}, and
-the link is then enabled by switching on I1. The frame is accepted:
-Figure~\ref{fig:xor-link-emulator-accepting-no-flip} shows \texttt{link\_ok\_lamp} (O1) lit and
+the link is then enabled by switching on I1. The frame is accepted:~Figure~\ref{fig:xor-link-emulator-accepting-no-flip}
+shows \texttt{link\_ok\_lamp} (O1) lit and
 \texttt{link\_fault\_lamp} (O2) off, with \texttt{accepted\_hi} and \texttt{accepted\_lo} equal to
 the payload words that were sent.
 
@@ -716,7 +729,7 @@ instead of 57920, while its guard is left as computed.
 
 Since $57921 \oplus 47130 = 23131$, which differs from \texttt{LINK\_KEY} (23130), the low half
 fails the guard relation and the whole frame is rejected. The emulator shows the opposite of the
-previous scenario: \texttt{link\_ok\_lamp} is off and \texttt{link\_fault\_lamp} is lit, as in
+previous scenario:~\texttt{link\_ok\_lamp} is off and \texttt{link\_fault\_lamp} is lit, as in
 Figure~\ref{fig:xor-link-emulator-rejecting-one-flip}.
 
 \begin{figure}[H]
@@ -739,7 +752,7 @@ increased to 1:
   > reject_count = 1
 \end{Termsnippet}
 
-The altered frame is discarded outright: its payload is never passed on, and what the reader
+The altered frame is discarded outright:~its payload is never passed on, and what the reader
 sees is the last value the safety function trusted.
 
 \subsubsection{Sending a frame with the same bit altered in a payload word and its guard}
@@ -769,7 +782,7 @@ Figure~\ref{fig:xor-link-emulator-accepting-two-flips}.
     \label{fig:xor-link-emulator-accepting-two-flips}
 \end{figure}
 
-The reader reports an acceptance, but the measurement it reconstructs is wrong: 123457, and not
+The reader reports an acceptance, but reconstructs a wrong measurement:~123457, and not
 the 123456 originally entered. The reject counter does not change:
 
 \begin{Termsnippet}
@@ -780,7 +793,7 @@ the 123456 originally entered. The reject counter does not change:
   > reject_count = 1
 \end{Termsnippet}
 
-This is not a fault in the implementation, but a limit of the scheme itself: inverting the same
+This is not a fault in the implementation, but a limit of the scheme itself:~inverting the same
 bit in a payload word and in its guard produces another pair in which the guard is the payload
 masked with the key, and the check accepts every such pair. This limit is discussed in
 Section~\ref{subsec:xor-link-discussao}.
@@ -812,7 +825,7 @@ accepted words keep the last value published:
 With the link disabled, the safety function no longer treats anything arriving as a frame, so
 there is nothing left to count as a rejection, and the counter that was accumulating while the
 link was on is reset rather than held. Any frame sent through \texttt{sender.py} from this point
-on, intact or corrupted, leaves this state unchanged: the lamps stay as they are,
+on, intact or corrupted, leaves this state unchanged:~the lamps stay as they are,
 \texttt{reject\_count} remains at zero, and \texttt{reader.py} reports nothing, since, as far as
 the safety function is concerned, no transmission takes place while the link is disabled.
 
@@ -822,16 +835,16 @@ the safety function is concerned, no transmission takes place while the link is 
 
 The three properties of \texttt{bitwise\_xor\_uint16} assumed in \texttt{user\_ctx}
 (Section~\ref{subsubsec:xor-link-contexto}), associativity, zero as a neutral element and
-involution, are what justifies the guard scheme:~from them follows the round-trip theorem proved
-by Atelier B. The status table (Section~\ref{sec:atelier-b}) in
+involution, are what justifies the guard scheme, since the round-trip theorem proved by Atelier B
+follows from them. The status table (Section~\ref{sec:atelier-b}) in
 Figure~\ref{fig:xor-link-status-table} confirms that nothing
-else in the project is left unproved: exactly three proof obligations remain open, and they
+else in the project is left unproved:~exactly three proof obligations remain open, and they
 correspond precisely to the three assumed properties.
 
 \begin{figure}[htb]
     \centering
     \includegraphics[width=.85\textwidth]{Imagens/xor-link/status-table.png}
-    \caption{Status table of the \texttt{xor\_link} project: only three proof obligations remain
+    \caption{Status table of the \texttt{xor\_link} project:~only three proof obligations remain
         unproved, corresponding to the properties assumed for the exclusive-or operator.}
     \label{fig:xor-link-status-table}
 \end{figure}
@@ -839,7 +852,7 @@ correspond precisely to the three assumed properties.
 These three obligations cannot be closed by proof, and the generated code offers nothing to
 review, since the translator inlines the C operator at the point of use. The only remaining source
 of evidence is to test the operator as it is actually executed. This was done in a separate
-project, \texttt{xorbench}, built for this purpose alone: its logic applies
+project, \texttt{xorbench}, built for this purpose alone:~its logic applies
 \texttt{bitwise\_xor\_uint16} to two external inputs and exposes the result directly on an output.
 The project is proved and compiled with the same toolchain as any other CSSP project, from the B
 model to C and then to a library, and a Python script drives that library directly. For each pair
@@ -868,7 +881,7 @@ discussed in Section~\ref{subsec:xor-link-discussao}.
 \subsection{Discussion and limits}
 \label{subsec:xor-link-discussao}
 
-The limits of this example fall into two groups: those of the guard scheme itself, and those of
+The limits of this example fall into two groups:~those of the guard scheme itself, and those of
 the evidence gathered about the implementation.
 
 The guard scheme provides integrity against accidental corruption, not authentication. Anyone who
@@ -907,9 +920,9 @@ operator as executed, but only within a narrower scope than the platform as a wh
         \item only the build used by the simulator was tested, in which the generated C is compiled
         with MinGW GCC for the development computer. On the SK0 board, the same C is compiled by
         the cross-compiler for its PIC32 microcontrollers, and that build was never executed;
-    \item on the board, every model is executed as two binaries produced by different
-        toolchains, binary1 and binary2, whose results are compared
-        (Section~\ref{subsec:cssp-architecture}). Only the operator produced by the path through
+    \item as described in Section~\ref{subsec:cssp-architecture}, every model is executed on
+        the board as two binaries produced by different toolchains, binary1 and binary2, whose
+        results are compared. Only the operator produced by the path through
         C, the one of binary2, was tested, since binary1 does not exist in the simulator. A wrong
         result in binary1 would make the two binaries diverge and stop the board in a safe state,
         but the campaign provides no evidence about it.

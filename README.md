@@ -1,4 +1,4 @@
-# Monograph: case studies on the CLEARSY Safety Platform with remote I/O
+# Case studies on the CLEARSY Safety Platform with remote I/O
 
 Undergraduate thesis (UFRN/DIMAp) presenting case studies of safety applications developed in B
 for the CLEARSY Safety Platform (CSSP), using CSSP-RIO, its remote I/O extension.
