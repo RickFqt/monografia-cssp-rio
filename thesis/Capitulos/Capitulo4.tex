@@ -82,7 +82,7 @@ relation, and the reader displays what the safety function publishes.
         \node[lblL] at ($(wh.north)!0.5!(gh.north)+(0,0.3)$)
             {\texttt{guard = word XOR LINK\_KEY}};
         \node[riogroup=rioOrange, fit=(m)(wh)(gl), inner ysep=16pt] (snd) {};
-        \node[riolabel=rioOrange, font=\linespread{1}\fontsize{9.5}{11}\selectfont\bfseries]
+        \node[riolabel=rioOrange, font=\linespread{1}\fontsize{9}{11}\selectfont\bfseries]
             at (snd.north west) {SENDER};
         \node[lblL, anchor=north west] at (snd.south west) {\texttt{LINK\_KEY = 0x5A5A}};
         % model side
@@ -90,7 +90,7 @@ relation, and the reader displays what the safety function publishes.
             at (13.7,0.75) {\RioBoxL{safety function}{for both words:\\[1mm]%
             \texttt{word XOR guard}\\\texttt{= LINK\_KEY} ?}};
         \node[riogroup=rioBlue, fit=(f), inner ysep=10pt] (mod) {};
-        \node[riolabel=rioBlue, font=\linespread{1}\fontsize{9.5}{11}\selectfont\bfseries]
+        \node[riolabel=rioBlue, font=\linespread{1}\fontsize{9}{11}\selectfont\bfseries]
             at (mod.north west) {B MODEL};
         \draw[riobig, -{Stealth[length=7pt]}] (snd.east |- f) --
             node[lblL, above] {words + guards} (mod.west |- f);
@@ -105,7 +105,7 @@ relation, and the reader displays what the safety function publishes.
         % reader: receives the result, whatever it is
         \node[rioO, sm] (rd) at (7.2,-3.45) {\RioBoxL{reader}{displays the result}};
         \node[riogroup=rioOrange, fit=(rd), inner ysep=8pt] (rdg) {};
-        \node[riolabel=rioOrange, font=\linespread{1}\fontsize{9.5}{11}\selectfont\bfseries,
+        \node[riolabel=rioOrange, font=\linespread{1}\fontsize{9}{11}\selectfont\bfseries,
             anchor=south east, xshift=-4pt] at (rdg.north west |- rd.north) {READER};
         \draw[riolink] (ok.south) -- (ok.south |- rd);
         \draw[riolink] (ko.south) -- (ko.south |- rd);
