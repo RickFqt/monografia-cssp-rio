@@ -47,8 +47,8 @@ studies.
 
 | Folder | Content |
 |---|---|
-| `alarm/` | A level alarm with hysteresis, in plain B: `alarm_ctx` and `alarm_logic`, each with its implementation. To use it, create an Atelier B project and add the four components. |
-| `alarm_rio/` | The same alarm as a CSSP project with remote I/O. `io_config.json` declares the level as an external input and the alarm lamp as a local output. The four components written by the developer (`user_ctx`, `logic` and their implementations) are given; the others are generated. `io_map.svg` is the I/O map drawn when the project is created. See below. |
+| `alarm/` | A level alarm with hysteresis, an arming switch and a status (disarmed, normal or alarm), in plain B: `alarm_ctx` and `alarm_logic`, each with its implementation. To use it, create an Atelier B project and add the four components. |
+| `alarm_rio/` | The same alarm as a CSSP project with remote I/O. `io_config.json` declares one input and one output of each kind: the arming switch (`alarm_enable`) as a local input, the level as an external input, the alarm lamp as a local output and the alarm status (`alarm_status`, disarmed, normal or alarm) as an external output. The four components written by the developer (`user_ctx`, `logic` and their implementations) are given; the others are generated. `io_map.svg` is the I/O map drawn when the project is created. See below. |
 
 To build `alarm_rio`, from a clone of CSSP-RIO, create the project from the configuration, then
 replace the four generated components by those of this folder:

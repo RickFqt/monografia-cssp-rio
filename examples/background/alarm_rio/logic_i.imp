@@ -13,27 +13,67 @@ SEES
     // pragma SAFETY_VARS
 CONCRETE_VARIABLES
     alarm_lamp,
+    alarm_status,
+    enable_in,
     level_in
 INVARIANT
-    alarm_lamp : uint8_t & level_in : uint16_t
+    alarm_lamp : uint8_t & alarm_status : uint16_t &
+    enable_in : uint8_t & level_in : uint16_t
 INITIALISATION
     alarm_lamp := IO_OFF;
+    alarm_status := STATUS_DISARMED;
+    enable_in := IO_OFF;
     level_in := 0
+
+LOCAL_OPERATIONS
+    al <-- hysteresis(lv, prev) =
+    PRE lv : uint16_t & prev : uint8_t & prev : {IO_ON, IO_OFF} & al : uint8_t THEN
+        al :( al : {IO_ON, IO_OFF} &
+              (HIGH < lv => al = IO_ON) &
+              (lv < LOW => al = IO_OFF) &
+              (LOW <= lv & lv <= HIGH => al = prev) )   // between LOW and HIGH, kept
+    END
+
 OPERATIONS
+    al <-- hysteresis(lv, prev) =
+    BEGIN
+        IF HIGH < lv THEN
+            al := IO_ON
+        ELSIF lv < LOW THEN
+            al := IO_OFF
+        ELSE
+            al := prev
+        END
+    END;
+
     user_logic =
-    VAR lv IN
+    VAR en, lv IN
+        en :( en : uint8_t );
         lv :( lv : uint16_t );
+        en <-- get_alarm_enable;
         lv <-- get_level;
-        IF lv < LOW THEN
-            alarm_lamp := IO_OFF
-        ELSIF HIGH < lv THEN
-            alarm_lamp := IO_ON
-        END;                   // between LOW and HIGH, the lamp is kept
+        IF en = IO_ON THEN
+            alarm_lamp <-- hysteresis(lv, alarm_lamp);
+            IF alarm_lamp = IO_ON THEN
+                alarm_status := STATUS_ALARM
+            ELSE
+                alarm_status := STATUS_NORMAL
+            END
+        ELSE
+            alarm_lamp := IO_OFF;
+            alarm_status := STATUS_DISARMED
+        END;
+        enable_in := en;
         level_in := lv
     END;
 
     po <-- get_alarm_lamp =
 	BEGIN
 		po := alarm_lamp
+	END;
+
+    po <-- get_alarm_status =
+	BEGIN
+		po := alarm_status
 	END
 END

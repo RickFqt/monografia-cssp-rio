@@ -62,6 +62,33 @@ effort of verification being spent on proof.
 
 \textcolor{red}{MARCEL: Esta seção precisa de um exemplo simples com o qual você consigar exemplificar todos os elementos dela: máquina abstrata, refinamento, obrigações de prova, etc.}
 
+\textcolor{blue}{The elements of the method are illustrated in this section with a small example,
+developed in B from its specification to its implementation. The example is a level alarm. A
+level, such as that of a liquid in a tank, is read periodically and can take any integer value
+from 0 to a maximum, \texttt{MAX\_LEVEL}. When the level rises above a threshold,
+\texttt{HIGH}, the alarm is raised, and it is only cleared when the level falls below a second,
+lower threshold, \texttt{LOW}. Between the two thresholds, the alarm keeps its previous state.
+This behavior, called \emph{hysteresis}, prevents the alarm from switching on and off repeatedly
+while the level oscillates around a single threshold. A switch enables or disables the alarm, and
+a status reports the current state of the system, which is either disarmed, normal or in alarm.}
+
+\textcolor{blue}{The model must guarantee the following properties, the first of which is the
+safety property of the example.}
+
+\textcolor{blue}{%
+\begin{itemize}
+    \item When the switch is on and the level is above \texttt{HIGH}, the alarm is raised. A
+        high level is never missed.
+    \item When the switch is off, the alarm is not raised.
+    \item The status reflects the state of the system. It is disarmed when the switch is off,
+        in alarm when the switch is on and the alarm is raised, and normal when the switch is on
+        and the alarm is not raised.
+\end{itemize}}
+
+\textcolor{blue}{The same example is used in the following sections. It is proved in Atelier~B
+in Section~\ref{sec:atelier-b}, and adapted to the CLEARSY Safety Platform and to its remote I/O
+extension in Section~\ref{sec:cssp-rio}.}
+
 \subsection{Abstract machines}
 \label{subsec:b-machines}
 

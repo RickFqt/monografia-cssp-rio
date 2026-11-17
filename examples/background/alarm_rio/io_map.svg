@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 478"
-     width="1180" height="478" font-family="Segoe UI, Calibri, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 504"
+     width="1180" height="504" font-family="Segoe UI, Calibri, sans-serif">
   <title>alarm_rio I/O map</title>
   <defs>
     <marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
@@ -7,49 +7,53 @@
     <marker id="head-back" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
             orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8b95a3"/></marker>
   </defs>
-  <rect width="1180" height="478" fill="white"/>
+  <rect width="1180" height="504" fill="white"/>
 <text x="590.0" y="40" text-anchor="middle" fill="#1b2330" font-size="19" font-weight="700">alarm_rio &#8212; I/O map</text>
-<text x="590.0" y="62.0" text-anchor="middle" fill="#5b6675" font-size="12.5">0 local in, 1 local out, 1 external in, 0 external out</text>
-<rect x="24" y="100" width="300" height="260" rx="10" fill="none" stroke="#1f4e79" stroke-width="1.2" stroke-dasharray="7 5"/>
+<text x="590.0" y="62.0" text-anchor="middle" fill="#5b6675" font-size="12.5">1 local in, 1 local out, 1 external in, 1 external out</text>
+<rect x="24" y="100" width="300" height="286" rx="10" fill="none" stroke="#1f4e79" stroke-width="1.2" stroke-dasharray="7 5"/>
 <text x="36" y="93" fill="#1f4e79" font-size="12" font-weight="700" letter-spacing="0.4">SK0 BOARD</text>
 <rect x="40" y="124" width="268" height="63" rx="7" fill="#dce6f1" stroke="#1f4e79" stroke-width="1.6"/>
 <text x="54" y="144" fill="#1f4e79" font-size="12" font-weight="700">local inputs</text>
-<text x="54" y="166" text-anchor="start" fill="#1b2330" font-size="11.5" xml:space="preserve" font-family="Consolas, monospace">(none declared)</text>
+<text x="54" y="166" text-anchor="start" fill="#1b2330" font-size="11.5" xml:space="preserve" font-family="Consolas, monospace">pin 0   alarm_enable</text>
 <rect x="40" y="203" width="268" height="63" rx="7" fill="#dce6f1" stroke="#1f4e79" stroke-width="1.6"/>
 <text x="54" y="223" fill="#1f4e79" font-size="12" font-weight="700">local outputs</text>
 <text x="54" y="245" text-anchor="start" fill="#1b2330" font-size="11.5" xml:space="preserve" font-family="Consolas, monospace">pin 0   alarm_lamp</text>
-<text x="174" y="334.0" text-anchor="middle" fill="#5b6675" font-size="10.5">boolean, uint8_t in B,</text>
-<text x="174" y="347.5" text-anchor="middle" fill="#5b6675" font-size="10.5">driven from the emulator window</text>
-<rect x="392" y="100" width="420" height="260" rx="10" fill="none" stroke="#2e7d32" stroke-width="1.2" stroke-dasharray="7 5"/>
+<text x="174" y="360.0" text-anchor="middle" fill="#5b6675" font-size="10.5">boolean, uint8_t in B,</text>
+<text x="174" y="373.5" text-anchor="middle" fill="#5b6675" font-size="10.5">driven from the emulator window</text>
+<rect x="392" y="100" width="420" height="286" rx="10" fill="none" stroke="#2e7d32" stroke-width="1.2" stroke-dasharray="7 5"/>
 <text x="404" y="93" fill="#2e7d32" font-size="12" font-weight="700" letter-spacing="0.4">NETWORK ADAPTER</text>
 <rect x="408" y="124" width="388" height="34" rx="7" fill="#e3efe1" stroke="#2e7d32" stroke-width="1.6"/>
 <text x="602.0" y="147.0" text-anchor="middle" fill="#1b2330" font-size="13.5" font-weight="600">register bank</text>
 <rect x="408" y="174" width="388" height="63" rx="7" fill="#ffffff" stroke="#2e7d32" stroke-width="1.6"/>
 <text x="422" y="194" fill="#2e7d32" font-size="12" font-weight="700">EXTERNAL INPUTS  →  B</text>
-<text x="422" y="216" text-anchor="start" fill="#1b2330" font-size="11.5" xml:space="preserve" font-family="Consolas, monospace">reg 0    level   slider.py</text>
+<text x="422" y="216" text-anchor="start" fill="#6b7280" font-size="11.5" xml:space="preserve" font-family="Consolas, monospace">reg 0    level</text>
 <rect x="408" y="253" width="388" height="63" rx="7" fill="#ffffff" stroke="#2e7d32" stroke-width="1.6"/>
 <text x="422" y="273" fill="#2e7d32" font-size="12" font-weight="700">B  →  EXTERNAL OUTPUTS</text>
-<text x="422" y="295" text-anchor="start" fill="#1b2330" font-size="11.5" xml:space="preserve" font-family="Consolas, monospace">(none declared)</text>
-<text x="602" y="334.0" text-anchor="middle" fill="#5b6675" font-size="10.5">emulator on 127.0.0.1:12345, devices on 127.0.0.1:12346</text>
-<text x="602" y="347.5" text-anchor="middle" fill="#5b6675" font-size="10.5">uint16_t in B; the adapter alone holds this map</text>
-<rect x="880" y="100" width="276" height="260" rx="10" fill="none" stroke="#b9770e" stroke-width="1.2" stroke-dasharray="7 5"/>
+<text x="422" y="295" text-anchor="start" fill="#6b7280" font-size="11.5" xml:space="preserve" font-family="Consolas, monospace">reg 64   alarm_status</text>
+<text x="602" y="360.0" text-anchor="middle" fill="#5b6675" font-size="10.5">emulator on 127.0.0.1:12345, devices on 127.0.0.1:12346</text>
+<text x="602" y="373.5" text-anchor="middle" fill="#5b6675" font-size="10.5">uint16_t in B; the adapter alone holds this map</text>
+<rect x="880" y="100" width="276" height="286" rx="10" fill="none" stroke="#b9770e" stroke-width="1.2" stroke-dasharray="7 5"/>
 <text x="892" y="93" fill="#b9770e" font-size="12" font-weight="700" letter-spacing="0.4">DEVICES</text>
 <rect x="896" y="124" width="244" height="34" rx="7" fill="#fbe6cf" stroke="#b9770e" stroke-width="1.6"/>
 <text x="1018.0" y="147.0" text-anchor="middle" fill="#1b2330" font-size="13.5" font-weight="600">attach by name</text>
-<rect x="896" y="174" width="244" height="84" rx="7" fill="#ffffff" stroke="#b9770e" stroke-width="1.6"/>
+<rect x="896" y="174" width="244" height="168" rx="7" fill="#ffffff" stroke="#b9770e" stroke-width="1.6"/>
 <text x="910" y="194" fill="#b9770e" font-size="12" font-weight="700">declared for this run</text>
-<text x="910" y="216" text-anchor="start" fill="#5b6675" font-size="11.5" xml:space="preserve" font-family="Consolas, monospace">slider.py</text>
-<text x="910" y="237" text-anchor="start" fill="#5b6675" font-size="11.5" xml:space="preserve" font-family="Consolas, monospace">  level</text>
-<text x="1018" y="334.0" text-anchor="middle" fill="#5b6675" font-size="10.5">a device knows a name and a</text>
-<text x="1018" y="347.5" text-anchor="middle" fill="#5b6675" font-size="10.5">direction, and nothing else</text>
-<line x1="324" y1="230.0" x2="392" y2="230.0" stroke="#2e7d32" stroke-width="1.8" marker-end="url(#head)" marker-start="url(#head-back)"/>
-<rect x="339.8" y="206.0" width="36.5" height="19.0" fill="white" opacity="0.92"/>
-<text x="358" y="218.0" text-anchor="middle" fill="#5b6675" font-size="10">12345</text>
-<line x1="812" y1="230.0" x2="880" y2="230.0" stroke="#2e7d32" stroke-width="1.8" marker-end="url(#head)" marker-start="url(#head-back)"/>
-<rect x="827.8" y="206.0" width="36.5" height="19.0" fill="white" opacity="0.92"/>
-<text x="846" y="218.0" text-anchor="middle" fill="#5b6675" font-size="10">12346</text>
-<text x="590.0" y="394" text-anchor="middle" fill="#5b6675" font-size="12">The name is what the B model uses; the register is what the wire carries.  A device attaches by NAME, never by register.</text>
-<text x="590.0" y="414" text-anchor="middle" fill="#5b6675" font-size="12">Local I/O never leave the emulator. Only the external ones reach the adapter, and only they are uint16.</text>
-<text x="590.0" y="436" text-anchor="middle" fill="#6b7280" font-size="12">Which input feeds which output is decided by user_logic in logic_i.imp, not by these names.</text>
-<text x="590.0" y="458" text-anchor="middle" fill="#6b7280" font-size="12">Grey: no device declared for that register. Such an input holds 0 for ever, and such an output is read by nobody.</text>
+<text x="910" y="216" text-anchor="start" fill="#5b6675" font-size="11.5" xml:space="preserve" font-family="Consolas, monospace">none.</text>
+<text x="910" y="237" text-anchor="start" fill="#5b6675" font-size="11.5" xml:space="preserve" font-family="Consolas, monospace"></text>
+<text x="910" y="258" text-anchor="start" fill="#5b6675" font-size="11.5" xml:space="preserve" font-family="Consolas, monospace">Nothing attaches to the</text>
+<text x="910" y="279" text-anchor="start" fill="#5b6675" font-size="11.5" xml:space="preserve" font-family="Consolas, monospace">register bank in this</text>
+<text x="910" y="300" text-anchor="start" fill="#5b6675" font-size="11.5" xml:space="preserve" font-family="Consolas, monospace">example, so every external</text>
+<text x="910" y="321" text-anchor="start" fill="#5b6675" font-size="11.5" xml:space="preserve" font-family="Consolas, monospace">I/O below is grey.</text>
+<text x="1018" y="360.0" text-anchor="middle" fill="#5b6675" font-size="10.5">a device knows a name and a</text>
+<text x="1018" y="373.5" text-anchor="middle" fill="#5b6675" font-size="10.5">direction, and nothing else</text>
+<line x1="324" y1="243.0" x2="392" y2="243.0" stroke="#2e7d32" stroke-width="1.8" marker-end="url(#head)" marker-start="url(#head-back)"/>
+<rect x="339.8" y="219.0" width="36.5" height="19.0" fill="white" opacity="0.92"/>
+<text x="358" y="231.0" text-anchor="middle" fill="#5b6675" font-size="10">12345</text>
+<line x1="812" y1="243.0" x2="880" y2="243.0" stroke="#2e7d32" stroke-width="1.8" marker-end="url(#head)" marker-start="url(#head-back)"/>
+<rect x="827.8" y="219.0" width="36.5" height="19.0" fill="white" opacity="0.92"/>
+<text x="846" y="231.0" text-anchor="middle" fill="#5b6675" font-size="10">12346</text>
+<text x="590.0" y="420" text-anchor="middle" fill="#5b6675" font-size="12">The name is what the B model uses; the register is what the wire carries.  A device attaches by NAME, never by register.</text>
+<text x="590.0" y="440" text-anchor="middle" fill="#5b6675" font-size="12">Local I/O never leave the emulator. Only the external ones reach the adapter, and only they are uint16.</text>
+<text x="590.0" y="462" text-anchor="middle" fill="#6b7280" font-size="12">Which input feeds which output is decided by user_logic in logic_i.imp, not by these names.</text>
+<text x="590.0" y="484" text-anchor="middle" fill="#6b7280" font-size="12">Grey: no device declared for that register. Such an input holds 0 for ever, and such an output is read by nobody.</text>
 </svg>

@@ -8,5 +8,8 @@ SEES
     g_types
 VALUES
     HIGH = 800;
-    LOW = 750
+    LOW = 750;
+    STATUS_DISARMED = 0;
+    STATUS_NORMAL = 1;
+    STATUS_ALARM = 2
 END

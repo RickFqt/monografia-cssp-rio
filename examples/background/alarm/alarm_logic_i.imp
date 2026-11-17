@@ -3,16 +3,45 @@ REFINES alarm_logic
 
 SEES alarm_ctx
 INITIALISATION
-    alarm := FALSE; level := 0
+    alarm := FALSE; status := STATUS_DISARMED; enabled := FALSE; level := 0
+
+LOCAL_OPERATIONS
+    al <-- hysteresis(lv, prev) =
+    PRE lv : 0..MAX_LEVEL & prev : BOOL & al : BOOL THEN
+        al :( (HIGH < lv => al = TRUE) &
+              (lv < LOW => al = FALSE) &
+              (LOW <= lv & lv <= HIGH => al = prev) )   /* between LOW and HIGH, kept */
+    END
+
 OPERATIONS
-    sample(lv) =
+    al <-- hysteresis(lv, prev) =
     BEGIN
-        IF lv < LOW THEN
-            alarm := FALSE
-        ELSIF HIGH < lv THEN
-            alarm := TRUE
-        END;                   /* between LOW and HIGH, alarm is kept */
+        IF HIGH < lv THEN
+            al := TRUE
+        ELSIF lv < LOW THEN
+            al := FALSE
+        ELSE
+            al := prev
+        END
+    END;
+
+    sample(en, lv) =
+    BEGIN
+        IF en = TRUE THEN
+            alarm <-- hysteresis(lv, alarm);
+            IF alarm = TRUE THEN
+                status := STATUS_ALARM
+            ELSE
+                status := STATUS_NORMAL
+            END
+        ELSE
+            alarm := FALSE;
+            status := STATUS_DISARMED
+        END;
+        enabled := en;
         level := lv
     END;
-    al <-- get_alarm = al := alarm
+
+    al <-- get_alarm = al := alarm;
+    st <-- get_status = st := status
 END
