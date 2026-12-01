@@ -73,14 +73,14 @@ while the level oscillates around a single threshold. A switch enables or disabl
 a status reports the current state of the system, which is either disarmed, normal or in alarm.}
 
 \textcolor{blue}{The model must guarantee the following properties, the first of which is the
-safety property of the example.}
+safety property of the example:}
 
 \textcolor{blue}{%
 \begin{itemize}
-    \item When the switch is on and the level is above \texttt{HIGH}, the alarm is raised. A
-        high level is never missed.
-    \item When the switch is off, the alarm is not raised.
-    \item The status reflects the state of the system. It is disarmed when the switch is off,
+    \item when the switch is on and the level is above \texttt{HIGH}, the alarm is raised, so
+        that a high level is never missed;
+    \item when the switch is off, the alarm is not raised;
+    \item the status reflects the state of the system, being disarmed when the switch is off,
         in alarm when the switch is on and the alarm is raised, and normal when the switch is on
         and the alarm is not raised.
 \end{itemize}}
@@ -93,34 +93,126 @@ extension in Section~\ref{sec:cssp-rio}.}
 \label{subsec:b-machines}
 
 The unit of specification is the \emph{abstract machine}, which encapsulates a state and the
-operations that act on it. A machine is organized in clauses, of which the following are commonly used:
+operations that act on it. \textcolor{blue}{The \emph{state} of a machine is the value of its
+variables at a given moment. Its constants, unlike its variables, never change. A machine starts
+in the state established by its initialisation, and from then on its state only changes through
+its operations, which are called from outside the machine, in any order and any number of times,
+each one under its precondition. The states that can be obtained in this way, from the
+initialisation followed by any sequence of operation calls, are the \emph{reachable} states of
+the machine. The invariant of a machine is a predicate that must hold in every reachable state,
+which is guaranteed by proving that the initialisation establishes it and that every operation
+preserves it (Section~\ref{subsec:b-proof-obligations}).}
+
+\textcolor{blue}{A machine is organized in clauses, each introduced by
+a keyword, and Table~\ref{tab:b-clauses} lists some of those used in this work. Some of them only appear
+in implementations, which are presented in Section~\ref{subsec:b-refinement}. This table, as well as
+the tables of notation and substitutions that follow, only presents part of the language. The
+complete list of its keywords and operators, which includes all of its clauses, substitutions and
+symbols, is given in Annex~A of the B Language Reference Manual~\cite{manrefb}.}
 
 \textcolor{red}{MARCEL: Acredito que a lista abaixo esteja incompleta com relação ao que é usado no trabalho. De qualquer forma que a lista abaixo contém o que é utilizado neste trabalho e indicar onde a lista completa pode ser encontrada.}
 
-\begin{itemize}
-    \item \texttt{SETS}, \texttt{CONSTANTS} and \texttt{PROPERTIES} declare sets, constants and the predicates assumed
-        about them;
-    \item \texttt{ASSERTIONS} states predicates that must follow from the properties and the
-        invariant, and that can then be used as lemmas in other proofs;
-    \item \texttt{VARIABLES} and \texttt{INVARIANT} declare the state and the predicate that every
-        reachable state must satisfy, which includes at least the typing of the variables;
-    \item \texttt{INITIALISATION} and \texttt{OPERATIONS} define how the state is established and
-        how it may be changed;
-    \item \texttt{SEES} gives read access to the constants and variables of another machine.
-\end{itemize}
+\begin{table}[H]
+    \centering
+    \color{blue}
+    \caption{Some of the clauses of B used in this work.}
+    \label{tab:b-clauses}
+    {\linespread{1}\selectfont
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{10cm}}
+        \toprule
+        Clause & Role \\
+        \midrule
+        \multicolumn{2}{l}{\emph{Machines and implementations}} \\
+        \texttt{MACHINE} & Names a machine \\
+        \texttt{SEES} & Gives read access to the constants and variables of other machines \\
+        \texttt{CONSTANTS}, \texttt{CONCRETE\_CONSTANTS} & Declare constants that receive a value
+            in the implementation, and can therefore be used in the code \\
+        \texttt{ABSTRACT\_CONSTANTS} & Declare constants used only in the specification and in
+            proofs \\
+        \texttt{PROPERTIES} & States the predicates assumed about the constants \\
+        \texttt{DEFINITIONS} & Declares abbreviations, replaced by their text wherever they are
+            used \\
+        \texttt{VARIABLES}, \texttt{ABSTRACT\_VARIABLES} & Declare state variables that a
+            refinement may replace by others \\
+        \texttt{CONCRETE\_VARIABLES} & Declares state variables kept unchanged down to the
+            implementation \\
+        \texttt{INVARIANT} & States the predicate that every reachable state must satisfy,
+            including at least the typing of the variables \\
+        \texttt{ASSERTIONS} & States predicates that must follow from the properties and the
+            invariant, and can then be used as lemmas in other proofs \\
+        \texttt{INITIALISATION} & Establishes the initial state \\
+        \texttt{OPERATIONS} & Defines the operations, through which the state may change \\
+        \midrule
+        \multicolumn{2}{l}{\emph{Implementations only}} \\
+        \texttt{IMPLEMENTATION} & Names an implementation \\
+        \texttt{REFINES} & Names the machine the implementation refines \\
+        \texttt{IMPORTS} & Names the machines whose operations the implementation calls, each
+            with its own implementation \\
+        \texttt{VALUES} & Gives a value to each concrete constant \\
+        \texttt{LOCAL\_OPERATIONS} & Specifies operations that are implemented in the
+            implementation itself and can only be called by its own operations \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+\textcolor{blue}{Table~\ref{tab:b-notation} gives the meaning of some of the symbols used in the
+predicates of this work.}
+
+\begin{table}[H]
+    \centering
+    \color{blue}
+    \caption{Some of the notation of B used in this work.}
+    \label{tab:b-notation}
+    {\linespread{1}\selectfont
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{11cm}}
+        \toprule
+        Notation & Meaning \\
+        \midrule
+        \texttt{x : S} & \texttt{x} belongs to the set \texttt{S}. When \texttt{S} is a type,
+            such as \texttt{BOOL} or \texttt{NAT}, this predicate gives the type of \texttt{x} \\
+        \texttt{P \& Q} & \texttt{P} and \texttt{Q} (conjunction) \\
+        \texttt{P or Q} & \texttt{P} or \texttt{Q} (disjunction) \\
+        \texttt{not(P)} & Not \texttt{P} (negation) \\
+        \texttt{P => Q} & \texttt{P} implies \texttt{Q} \\
+        \texttt{P <=> Q} & \texttt{P} if and only if \texttt{Q} \\
+        \texttt{E = F}, \texttt{E /= F} & \texttt{E} is equal to, or different from,
+            \texttt{F} \\
+        \texttt{E < F}, \texttt{E <= F} & \texttt{E} is less than, or less than or equal to,
+            \texttt{F} \\
+        \texttt{a..b} & The integers from \texttt{a} to \texttt{b} \\
+        \texttt{NAT}, \texttt{NAT1} & The implementable natural numbers, from 0, or from 1, up to
+            the largest implementable integer \\
+        \texttt{BOOL} & The set \{\texttt{TRUE}, \texttt{FALSE}\} \\
+        \texttt{!x.(P => Q)} & For every \texttt{x} satisfying \texttt{P}, \texttt{Q} holds \\
+        \texttt{\#x.(P)} & There is an \texttt{x} satisfying \texttt{P} \\
+        \texttt{S * T} & The pairs whose first element is in \texttt{S} and second in
+            \texttt{T} (Cartesian product) \\
+        \texttt{S -{}-> T} & The total functions from \texttt{S} to \texttt{T}. The value of a
+            function \texttt{f} at \texttt{x} is written \texttt{f(x)} \\
+        \texttt{x |-> y} & The pair formed by \texttt{x} and \texttt{y}, used to write a function
+            as a set of pairs \\
+        \texttt{x\$0} & The value of the variable \texttt{x} before a \emph{becomes such that}
+            substitution (Table~\ref{tab:b-substitutions}) \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
 
 The behavior of the initialisation and of the operations is described by \emph{generalized
 substitutions}. Since a
 specification says what an operation must achieve without fixing how, some of these substitutions
 are non-deterministic: they describe a set of acceptable final states, from which a refinement
-later chooses.
+later chooses. \textcolor{blue}{Table~\ref{tab:b-substitutions} lists some of the substitutions
+used in this work. Implementations are restricted to a subset
+of them, presented in Section~\ref{subsec:b-refinement}.}
 
 \textcolor{red}{MARCEL: Lista incompleta de substituições/comandos}
 
 
-\begin{table}[htb]
+\begin{table}[H]
     \centering
-    \caption{Examples of generalized substitutions.}
+    \caption{\textcolor{blue}{Some of the generalized substitutions used in this work.}}
     \label{tab:b-substitutions}
     \begin{tabular}{lp{9cm}}
         \toprule
@@ -131,13 +223,166 @@ later chooses.
             state before the substitution \\
         \texttt{x :: E} & \texttt{x} takes any value of the set \texttt{E} \\
         \texttt{x :( P )} & \texttt{x} takes any value that satisfies the predicate \texttt{P}
-            (\emph{becomes such that}). Inside \texttt{P}, \texttt{x\$0} denotes the value of
-            \texttt{x} before the substitution \\
+            (\emph{becomes such that}) \\
         \texttt{PRE P THEN S END} & \texttt{S} is applied under the precondition \texttt{P},
             which the caller must guarantee \\
+        \textcolor{blue}{\texttt{BEGIN S END}} & \textcolor{blue}{\texttt{S}, grouped as a
+            single substitution} \\
+        \textcolor{blue}{\texttt{skip}} & \textcolor{blue}{The state is left unchanged} \\
+        \textcolor{blue}{\texttt{IF P THEN S ELSE T END}} & \textcolor{blue}{\texttt{S} is
+            applied if \texttt{P} holds, and \texttt{T} otherwise. The \texttt{ELSE} branch is
+            optional, and further conditions can be tested with \texttt{ELSIF}} \\
+        \textcolor{blue}{\texttt{ANY x WHERE P THEN S END}} & \textcolor{blue}{\texttt{S} is
+            applied with \texttt{x} taking any value that satisfies \texttt{P}} \\
+        \textcolor{blue}{\texttt{x <-{}- op(E)}} & \textcolor{blue}{The operation \texttt{op}
+            is called with the input \texttt{E}, and its output is stored in \texttt{x}} \\
+        \textcolor{blue}{\texttt{\begin{tabular}[t]{@{}l@{}}WHILE P DO S\\ INVARIANT I\\
+            VARIANT V END\end{tabular}}} &\textcolor{blue}{\texttt{S} is
+            applied repeatedly while \texttt{P} holds. The loop invariant \texttt{I} must hold
+            before each iteration, and the variant \texttt{V}, a natural number, must decrease
+            at each iteration, which guarantees that the loop terminates. Only available in
+            implementations} \\
         \bottomrule
     \end{tabular}
 \end{table}
+
+\textcolor{blue}{The specification of the example is made of two machines. The constants are
+declared in the machine \texttt{alarm\_ctx},
+presented in Listing~\ref{lst:alarm-ctx}. Its \texttt{CONSTANTS} clause (lines 3 to 5) declares
+the three thresholds of the level. It also declares the three codes of the status. Its
+\texttt{PROPERTIES} clause (lines 6 to 9) states the type of each constant, and that \texttt{LOW}
+is below \texttt{HIGH} and \texttt{HIGH} below \texttt{MAX\_LEVEL}. Here, the values of the constants are
+not fixed by the machine. They are only
+chosen in its implementation (Section~\ref{subsec:b-refinement}), so that whatever is proved
+about the machine holds for any choice of values satisfying its properties.}
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=B, numbers=left, numberstyle=\tiny, label={lst:alarm-ctx},
+    caption={\textcolor{blue}{Machine \texttt{alarm\_ctx}, with the constants of the alarm.}}]
+MACHINE
+    alarm_ctx
+CONSTANTS
+    MAX_LEVEL, HIGH, LOW,
+    STATUS_DISARMED, STATUS_NORMAL, STATUS_ALARM
+PROPERTIES
+    MAX_LEVEL : NAT1 & HIGH : NAT & LOW : NAT &
+    LOW < HIGH & HIGH < MAX_LEVEL &
+    STATUS_DISARMED : NAT & STATUS_NORMAL : NAT & STATUS_ALARM : NAT
+END
+\end{lstlisting}
+\end{minipage}
+
+\textcolor{blue}{The behavior of the alarm is specified by the machine \texttt{alarm\_logic}, whose
+state and initialisation are presented in Listing~\ref{lst:alarm-logic}, and whose operations are
+presented further on. Its \texttt{SEES} clause (lines 3 and 4) gives it
+access to the constants of \texttt{alarm\_ctx}. Its state is made of four variables (lines 5 and
+6). The variable \texttt{alarm} is \texttt{TRUE} when the alarm is raised, \texttt{status} holds the
+code of the status, \texttt{enabled} holds the position of the switch, and \texttt{level} holds
+the last level read. They are declared as concrete variables, since the implementation keeps them
+as they are.}
+
+\noindent\begin{minipage}{\linewidth}
+% the line "// ..." that closes the listing is not numbered
+\renewcommand{\thelstnumber}{\ifnum\value{lstnumber}=16 \else\arabic{lstnumber}\fi}
+\begin{lstlisting}[language=B, numbers=left, numberstyle=\tiny, label={lst:alarm-logic},
+    caption={\textcolor{blue}{Machine \texttt{alarm\_logic}, state and initialisation.}}]
+MACHINE
+    alarm_logic
+SEES
+    alarm_ctx
+CONCRETE_VARIABLES
+    alarm, status, enabled, level
+INVARIANT
+    alarm : BOOL & status : NAT & enabled : BOOL & level : 0..MAX_LEVEL &
+    (enabled = TRUE & HIGH < level => alarm = TRUE) &     /* safety property */
+    (enabled = FALSE => alarm = FALSE) &
+    (enabled = FALSE => status = STATUS_DISARMED) &
+    (enabled = TRUE & alarm = TRUE => status = STATUS_ALARM) &
+    (enabled = TRUE & alarm = FALSE => status = STATUS_NORMAL)
+INITIALISATION
+    alarm := FALSE || status := STATUS_DISARMED || enabled := FALSE || level := 0
+// ...
+\end{lstlisting}
+\end{minipage}
+
+\textcolor{blue}{The invariant (lines 7 to 13) is made of two parts:}
+
+\textcolor{blue}{%
+\begin{itemize}
+    \item line 8, which gives the type of each variable;
+    \item lines 9 to 13, which state the properties that must hold in every reachable state,
+        those stated at the beginning of this section:
+    \begin{itemize}
+        \item line 9, the safety property:~when the switch is on and the level is above
+            \texttt{HIGH}, the alarm is raised;
+        \item lines 10 and 11:~when the switch is off, the alarm is not raised and the status
+            is disarmed;
+        \item line 12:~when the switch is on and the alarm is raised, the status is in alarm;
+        \item line 13:~when the switch is on and the alarm is not raised, the status is
+            normal.
+    \end{itemize}
+\end{itemize}}
+
+\textcolor{blue}{The initialisation (line 15) sets the switch off, the alarm not raised, the
+status disarmed and the level at 0. Its four assignments are combined with \texttt{||}, which
+applies them simultaneously.}
+
+\textcolor{blue}{The machine has three operations, presented in Listing~\ref{lst:alarm-logic-ops}.
+The operation
+\texttt{sample} updates the state with a new reading, and the operations \texttt{get\_alarm} and
+\texttt{get\_status} return the current values of \texttt{alarm} and \texttt{status}.}
+
+\noindent\begin{minipage}{\linewidth}
+% the line "// ..." that opens the listing is not numbered
+\renewcommand{\thelstnumber}{\ifnum\value{lstnumber}=15 \else\arabic{lstnumber}\fi}
+\begin{lstlisting}[language=B, numbers=left, numberstyle=\tiny, firstnumber=15,
+    label={lst:alarm-logic-ops},
+    caption={\textcolor{blue}{Machine \texttt{alarm\_logic}, operations.}}]
+// ...
+OPERATIONS
+    sample(en, lv) =
+    PRE en : BOOL & lv : 0..MAX_LEVEL THEN
+        enabled := en ||
+        level := lv ||
+        alarm, status :(
+            alarm : BOOL & status : NAT &
+            (en = TRUE & HIGH < lv => alarm = TRUE) &
+            (en = FALSE => alarm = FALSE) &
+            (en = FALSE => status = STATUS_DISARMED) &
+            (en = TRUE & alarm = TRUE => status = STATUS_ALARM) &
+            (en = TRUE & alarm = FALSE => status = STATUS_NORMAL)
+        )
+    END;
+    al <-- get_alarm = al := alarm;
+    st <-- get_status = st := status
+END
+\end{lstlisting}
+\end{minipage}
+
+\textcolor{blue}{The operation \texttt{sample} (lines 17 to 29) is called once per reading, with
+the position of the switch, \texttt{en}, and the level read, \texttt{lv}, as parameters. Its
+precondition (line 18) gives the type of the parameters, and the caller must guarantee it. Its
+body copies the parameters into \texttt{enabled} and \texttt{level} (lines 19 and 20), and
+chooses the new values of \texttt{alarm} and \texttt{status} with a \emph{becomes such that}
+substitution (lines 21 to 28).}
+
+\textcolor{blue}{A \emph{becomes such that} substitution does not say how the new values are
+computed. It only states a predicate that they must satisfy, and any values that satisfy it are
+acceptable. This predicate plays the role of a \emph{postcondition} of the operation, a condition
+that the state must meet once the operation has been applied. Here, the predicate requires the new values of \texttt{alarm} and
+\texttt{status} to have the right type (line 22), and to satisfy, with the new switch position
+\texttt{en} and the new level \texttt{lv}, the same properties as the invariant (lines 23 to 27).
+In this way, the invariant still holds after the operation.}
+
+\textcolor{blue}{This substitution is non-deterministic. When the switch is on and the level is
+not above \texttt{HIGH}, it does not fix the value of \texttt{alarm}, and both raising and
+clearing the alarm are acceptable, provided the status agrees. The hysteresis described at the
+beginning of this section is not required by the machine. It is one of the behaviors the machine
+allows, chosen by its implementation, presented in Section~\ref{subsec:b-refinement}.}
+
+\textcolor{blue}{Finally, \texttt{get\_alarm} and \texttt{get\_status} (lines 30 and 31) return
+the current values of \texttt{alarm} and \texttt{status}, without changing the state. The symbol \texttt{<-{}-} introduces
+the output parameters of an operation, here \texttt{al} and \texttt{st}.}
 
 \subsection{Refinement and implementation}
 \label{subsec:b-refinement}
