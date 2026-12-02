@@ -515,8 +515,8 @@ and 41). The operations \texttt{get\_alarm} and \texttt{get\_status} (lines 43 a
 same as in the machine.}
 
 \textcolor{blue}{Among the behaviors allowed by the machine (Section~\ref{subsec:b-machines}), this
-algorithm is the one with hysteresis. Atelier~B proves that it refines the operation
-\texttt{sample} of the machine. In this proof, the call to \texttt{hysteresis} is replaced by the
+algorithm is the one with hysteresis. It must be proved to refine the operation \texttt{sample}
+of the machine. In this proof, the call to \texttt{hysteresis} is replaced by the
 specification of the local operation, and not by its body, whose correctness is proved
 separately. A local operation can therefore be understood from its specification alone, as any
 other operation.}
@@ -527,18 +527,102 @@ other operation.}
 \textcolor{red}{MARCEL: Esta seção ficou muito superficial}
 
 
-The consistency of a development is established by \emph{proof obligations}, predicates derived
-systematically from the components, each of which has to be proved. They cover, for instance, that:
+The consistency of a development is established by \emph{proof obligations}.
+\textcolor{blue}{A proof obligation is made of a set of hypotheses and of a goal, a predicate that
+must be proved from these hypotheses alone. Proof obligations are generated from the text of the
+components, and a development is correct when all of them are proved~\cite{mrpo}.
+Table~\ref{tab:b-pos} lists some of the kinds of proof obligations that arise in this work,
+grouped by the components that give rise to them. The proof obligations of abstract machines,
+refinements and implementations are described in chapters 3 to 5 of~\citeonline{mrpo}. Those of
+loops and of well-definedness follow from the definition of the \texttt{WHILE} substitution and
+of each operator, given in~\citeonline{manrefb}.}
 
+\begin{table}[H]
+    \centering
+    \color{blue}
+    \caption{Some of the kinds of proof obligations that arise in this work.}
+    \label{tab:b-pos}
+    {\linespread{1}\selectfont
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{10.4cm}}
+        \toprule
+        Proof obligation & What must be proved \\
+        \midrule
+        \multicolumn{2}{l}{\emph{Abstract machines}} \\
+        Assertions & Each assertion follows from the properties and the invariant \\
+        Initialisation & The initialisation establishes the invariant \\
+        Operations & Each operation, applied in a state that satisfies the invariant and under its
+            precondition, leads to a state that satisfies the invariant \\
+        \midrule
+        \multicolumn{2}{l}{\emph{Implementations}} \\
+        Valuation & The values given to the constants satisfy their properties \\
+        Initialisation and operations & The initialisation and each operation behave as allowed
+            by the machine refined, without contradicting it \\
+        Local operations & The body of each local operation refines its specification \\
+        Operation calls & Each operation is called under its precondition \\
+        Loops & The loop invariant holds when the loop starts and is preserved by each
+            iteration, and the variant is a natural number that decreases at each iteration \\
+        \midrule
+        \multicolumn{2}{l}{\emph{All components}} \\
+        Well-definedness & Each expression is meaningful, as a function applied to a value of its
+            domain, or a division by a value other than zero \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+\textcolor{blue}{Two simple proof obligations of the example are the following:}
+
+{\color{blue}%
 \begin{itemize}
-    \item the initialisation establishes the invariant;
-    \item each operation, called under its precondition, preserves the invariant;
-    \item each assertion follows from the properties and the invariant;
-    \item each operation of a refinement or implementation behaves as allowed by the operation it
-        refines;
-    \item the values given to the constants in an implementation satisfy the properties declared
-        for them.
-\end{itemize}
+    \item the initialisation of \texttt{alarm\_logic} must establish the invariant. It sets the
+        switch off, the alarm not raised and the status disarmed. For these values, every
+        property of the invariant holds. The safety property, for instance, holds since its
+        condition, the switch on, is false;
+
+\begin{Bsnippet}
+// initialisation, in alarm_logic
+alarm := FALSE || status := STATUS_DISARMED ||
+enabled := FALSE || level := 0
+// safety property, in the invariant of alarm_logic
+(enabled = TRUE & HIGH < level => alarm = TRUE)
+\end{Bsnippet}
+
+    \item the valuation of \texttt{alarm\_ctx\_i} must satisfy the properties of
+        \texttt{alarm\_ctx}. Once the constants are replaced by their values, the properties
+        become \texttt{750 < 800} and \texttt{800 < 1000}, which hold.
+
+\begin{Bsnippet}
+// values, in alarm_ctx_i
+MAX_LEVEL = 1000; HIGH = 800; LOW = 750
+// properties, in alarm_ctx
+LOW < HIGH & HIGH < MAX_LEVEL
+\end{Bsnippet}
+\end{itemize}}
+
+\textcolor{blue}{A more interesting proof obligation comes from the body of \texttt{hysteresis}
+(Listing~\ref{lst:alarm-logic-i}). When \texttt{HIGH < lv}, the body sets \texttt{al} to
+\texttt{TRUE} (lines 19 and 20). The specification requires \texttt{lv < LOW => al = FALSE}
+(line 13), which becomes \texttt{lv < LOW => TRUE = FALSE} for that value of \texttt{al}.
+With \texttt{lv < LOW} moved to the hypotheses, this gives the following proof obligation.}
+
+\begin{Bsnippet}
+lv : 0..MAX_LEVEL &
+prev : BOOL &
+al : BOOL &
+HIGH < lv &
+lv < LOW
+=>
+TRUE = FALSE
+\end{Bsnippet}
+
+\textcolor{blue}{The goal, \texttt{TRUE = FALSE}, is false, and the proof obligation can only be
+proved because its hypotheses contradict each other. Besides those shown above, its hypotheses
+include the properties of \texttt{alarm\_ctx}, since \texttt{alarm\_logic\_i} sees this machine.
+Among them is \texttt{LOW < HIGH}, and no level can be both above \texttt{HIGH} and below
+\texttt{LOW}. The case described by the proof obligation never happens, and the proof obligation
+holds. This example shows that the properties of the constants of a machine seen by a component
+are among the hypotheses of its proof obligations, and that a proof obligation can be proved by
+showing that its hypotheses cannot all hold at once.}
 
 \section{Atelier B}
 \label{sec:atelier-b}
