@@ -1,18 +1,18 @@
-IMPLEMENTATION alarm_logic_i
-REFINES alarm_logic
-
-SEES alarm_ctx
+IMPLEMENTATION
+    alarm_logic_i
+REFINES
+    alarm_logic
+SEES
+    alarm_ctx
 INITIALISATION
     alarm := FALSE; status := STATUS_DISARMED; enabled := FALSE; level := 0
-
 LOCAL_OPERATIONS
     al <-- hysteresis(lv, prev) =
     PRE lv : 0..MAX_LEVEL & prev : BOOL & al : BOOL THEN
         al :( (HIGH < lv => al = TRUE) &
               (lv < LOW => al = FALSE) &
-              (LOW <= lv & lv <= HIGH => al = prev) )   /* between LOW and HIGH, kept */
+              (LOW <= lv & lv <= HIGH => al = prev) )
     END
-
 OPERATIONS
     al <-- hysteresis(lv, prev) =
     BEGIN
@@ -24,7 +24,6 @@ OPERATIONS
             al := prev
         END
     END;
-
     sample(en, lv) =
     BEGIN
         IF en = TRUE THEN
@@ -41,7 +40,6 @@ OPERATIONS
         enabled := en;
         level := lv
     END;
-
     al <-- get_alarm = al := alarm;
     st <-- get_status = st := status
 END

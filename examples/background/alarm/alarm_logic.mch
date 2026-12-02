@@ -1,12 +1,13 @@
 MACHINE
     alarm_logic
-
-SEES alarm_ctx
-CONCRETE_VARIABLES alarm, status, enabled, level
+SEES
+    alarm_ctx
+CONCRETE_VARIABLES
+    alarm, status, enabled, level
 INVARIANT
     alarm : BOOL & status : NAT & enabled : BOOL & level : 0..MAX_LEVEL &
-    (enabled = TRUE & HIGH < level => alarm = TRUE) &       /* armed, a high level is never missed */
-    (enabled = FALSE => alarm = FALSE) &                    /* disarmed, no alarm */
+    (enabled = TRUE & HIGH < level => alarm = TRUE) &     /* safety property */
+    (enabled = FALSE => alarm = FALSE) &
     (enabled = FALSE => status = STATUS_DISARMED) &
     (enabled = TRUE & alarm = TRUE => status = STATUS_ALARM) &
     (enabled = TRUE & alarm = FALSE => status = STATUS_NORMAL)
