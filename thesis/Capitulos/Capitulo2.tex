@@ -85,9 +85,8 @@ safety property of the example:}
         and the alarm is not raised.
 \end{itemize}}
 
-\textcolor{blue}{The same example is used in the following sections. It is proved in Atelier~B
-in Section~\ref{sec:atelier-b}, and adapted to the CLEARSY Safety Platform and to its remote I/O
-extension in Section~\ref{sec:cssp-rio}.}
+\textcolor{blue}{The same example is used in the following sections, and is adapted to the
+CLEARSY Safety Platform and to its remote I/O extension in Section~\ref{sec:cssp-rio}.}
 
 \subsection{Abstract machines}
 \label{subsec:b-machines}
@@ -521,6 +520,26 @@ specification of the local operation, and not by its body, whose correctness is 
 separately. A local operation can therefore be understood from its specification alone, as any
 other operation.}
 
+\textcolor{blue}{Figure~\ref{fig:alarm-components} summarizes the organization of the four
+components of the example. Each machine is refined by its implementation, and
+\texttt{alarm\_logic} sees \texttt{alarm\_ctx}, from which it takes the constants.}
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[x=1cm,y=1cm]
+        \Comp{ctx}{0,0}{alarm\_ctx}{alarm\_ctx\_i}
+        \Comp{lg}{5,0}{alarm\_logic}{alarm\_logic\_i}
+        \draw[-{Stealth[length=6pt]}, line width=0.8pt]
+            ($(lg.north west)!0.25!(lg.south west)$) --
+            node[above, font=\linespread{1}\footnotesize\ttfamily] {SEES}
+            ($(ctx.north east)!0.25!(ctx.south east)$);
+    \end{tikzpicture}
+    \caption[Organization of the components of the example used in this chapter.]{%
+        \textcolor{blue}{Organization of the components of the project of the example used in
+        this chapter. Above, the abstract machines, and below, their implementations.}}
+    \label{fig:alarm-components}
+\end{figure}
+
 \subsection{Proof obligations}
 \label{subsec:b-proof-obligations}
 
@@ -652,13 +671,12 @@ table. A component is fully proved when no obligation remains unproved.
 
 \textcolor{red}{MARCEL: Como você agora terá o exemplo, abaixo poderá apresentar o exemplo}
 
-\begin{figure}[htb]
+\begin{figure}[H]
     \centering
-    \includegraphics[width=.85\textwidth]{Imagens/status-table.png}
-    \caption{Status table of a project of the CLEARSY Safety Platform, generated from the
-        configuration of \texttt{Test\_io\_extension}, a reference project of CSSP-RIO
-        (Section~\ref{sec:cssp-rio}). The summary of the project, in the title of the window,
-        reports 110 proof obligations, 100\% proved.}
+    \includegraphics[width=.85\textwidth]{Imagens/alarm/alarm-status-table.png}
+    \caption[Status table of the components of the example used in this chapter.]{%
+        \textcolor{blue}{Status table of the components of the example used in this chapter.
+        All of them are fully proved, with 20 proof obligations in total.}}
     \label{fig:status-table}
 \end{figure}
 
