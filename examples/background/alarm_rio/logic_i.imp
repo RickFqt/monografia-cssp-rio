@@ -47,13 +47,11 @@ OPERATIONS
     END;
 
     user_logic =
-    VAR en, lv IN
-        en :( en : uint8_t );
-        lv :( lv : uint16_t );
-        en <-- get_alarm_enable;
-        lv <-- get_level;
-        IF en = IO_ON THEN
-            alarm_lamp <-- hysteresis(lv, alarm_lamp);
+    BEGIN
+        enable_in <-- get_alarm_enable;
+        level_in <-- get_level;
+        IF enable_in = IO_ON THEN
+            alarm_lamp <-- hysteresis(level_in, alarm_lamp);
             IF alarm_lamp = IO_ON THEN
                 alarm_status := STATUS_ALARM
             ELSE
@@ -62,9 +60,7 @@ OPERATIONS
         ELSE
             alarm_lamp := IO_OFF;
             alarm_status := STATUS_DISARMED
-        END;
-        enable_in := en;
-        level_in := lv
+        END
     END;
 
     po <-- get_alarm_lamp =

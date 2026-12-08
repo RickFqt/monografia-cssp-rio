@@ -921,9 +921,11 @@ the simulator. Unlike the local ones, which are \texttt{uint8\_t} values restric
 and may carry any number from 0 to 65535.
 
 From the point of view of the B model, an external input or output is used like a local one. Both
-are declared in the configuration from which the project is created, and both appear in the
-generated components: each input is read through its own operation, and each output is a
-variable of \texttt{logic} written by the generated \texttt{outputs} component. The application
+are declared in a configuration file from which the project is created, and both appear in the
+generated components: \textcolor{blue}{each input is read through its own operation of the
+generated component \texttt{inputs}, and each output is a variable of \texttt{logic}, whose value
+is read on every cycle by the generated component \texttt{outputs} and sent to the board.} The
+application
 is specified, implemented and proved as described in Section~\ref{sec:cssp}. In the simulator,
 external inputs and outputs are listed in the variables pane alongside the local ones, as in
 Figure~\ref{fig:sk0-simulator}, where the project declares eight external inputs
@@ -962,3 +964,181 @@ has to be treated by the application as untrusted.
 
 At the time of writing, CSSP-RIO works with the simulator only, and all the limits listed in
 Section~\ref{subsec:cssp-simulator} apply.
+
+\subsection{The alarm example with remote I/O}
+\label{subsec:alarm-rio}
+
+\textcolor{blue}{The external inputs and outputs allow the alarm example, developed in B from
+Section~\ref{sec:b-method} onwards, to be built as a project of the platform. Its level, an integer, can be received through an
+external input, and its status, one of three codes, can be published through an external output.
+Neither would fit the inputs and outputs of the board, which only have two values. The switch
+and the lamp, on the other hand, are digital, and can be a local input and a local output.
+Figure~\ref{fig:alarm-rio-io} shows the four inputs and outputs of the project.}
+
+\begin{figure}[H]
+    \centering
+    \resizebox{\linewidth}{!}{%
+    \begin{tikzpicture}[x=1cm,y=1cm,
+        ioO/.style={io, draw=rioOrange, fill=rioOrangeFill, minimum width=4.4cm, text width=4.2cm},
+        ioB/.style={io, draw=rioBlue, fill=rioBlueFill, minimum width=4.4cm, text width=4.2cm}]
+        % inputs, on the left
+        \node[ioO] (i1) at (-5.2, 0.75) {\IoBox{level}{level of the tank}};
+        \node[ioB] (e1) at (-5.2,-1.05) {\IoBox{alarm\_enable}{switch, input I1}};
+        \node[riogroup=rioOrange, fit=(i1), inner sep=4pt] (gi) {};
+        \node[riogroup=rioBlue,   fit=(e1), inner sep=4pt] (ge) {};
+        \node[glabel=rioOrange] at (gi.north west) {EXTERNAL INPUT};
+        \node[glabel=rioBlue]   at (ge.north west) {LOCAL INPUT};
+        % the model
+        \node[rioB, minimum width=2.6cm, text width=2.4cm, minimum height=3.4cm,
+            font=\linespread{1}\fontsize{10}{12}\selectfont] (m) at (0,-0.15) {\textbf{B model}};
+        % outputs, on the right
+        \node[ioO] (o1) at (5.2, 0.75) {\IoBox{alarm\_status}{status of the alarm}};
+        \node[ioB] (l1) at (5.2,-1.05) {\IoBox{alarm\_lamp}{alarm lamp, output O1}};
+        \node[riogroup=rioOrange, fit=(o1), inner sep=4pt] (go) {};
+        \node[riogroup=rioBlue,   fit=(l1), inner sep=4pt] (gl) {};
+        \node[glabel=rioOrange] at (go.north west) {EXTERNAL OUTPUT};
+        \node[glabel=rioBlue]   at (gl.north west) {LOCAL OUTPUT};
+        % arrows, from a group to the model and from the model to a group
+        \foreach \g in {gi, ge} \draw[riobig, -{Stealth[length=6pt]}] (\g.east) -- (\g.east -| m.west);
+        \foreach \g in {go, gl} \draw[riobig, -{Stealth[length=6pt]}] (\g.west -| m.east) -- (\g.west);
+        % legend
+        \node[font=\linespread{1}\fontsize{10}{12}\selectfont] at (0,-2.6)
+            {\textcolor{rioOrange}{\textbf{orange}}, through the adapter \qquad
+             \textcolor{rioBlue}{\textbf{blue}}, in the simulator window};
+    \end{tikzpicture}}
+    \caption[Inputs and outputs of the alarm project.]{\textcolor{blue}{Inputs and outputs of the
+        alarm project, grouped by kind.}}
+    \label{fig:alarm-rio-io}
+\end{figure}
+
+\textcolor{blue}{The project is built in three steps. First, its four inputs and outputs are
+declared in the configuration file, and each external input or output is assigned a register of
+the network adapter, through which its value is exchanged with the devices. Second, the project
+is generated from this configuration, which creates the components supplied by the platform
+(Section~\ref{subsec:cssp-programming}). Third, the components written by the developer,
+\texttt{user\_ctx} and \texttt{logic}, with their implementations, are written and proved.}
+
+\textcolor{blue}{The components written by the developer follow those of the alarm example
+developed in B from Section~\ref{sec:b-method} onwards, and Table~\ref{tab:alarm-rio-changes}
+summarizes what changes between the two. Their complete text is available in the repository of this
+work~\cite{monografiarepo}.}
+
+\begin{table}[H]
+    \centering
+    \color{blue}
+    \caption{Differences between the alarm example in B and the alarm
+        project with remote I/O.}
+    \label{tab:alarm-rio-changes}
+    {\linespread{1}\selectfont
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{5.4cm}>{\raggedright\arraybackslash}p{5.4cm}}
+        \toprule
+         & Alarm in B & Alarm with remote I/O \\
+        \midrule
+        Components & \texttt{alarm\_ctx}, \texttt{alarm\_logic} & \texttt{user\_ctx},
+            \texttt{logic} \\
+        Constants & of type \texttt{NAT} & of type \texttt{uint16\_t} \\
+        Operation & \texttt{sample(en, lv)}, with the switch and the level as parameters &
+            \texttt{user\_logic}, without parameters, called on every cycle \\
+        Switch & parameter \texttt{en}, of type \texttt{BOOL} & local input, read with
+            \texttt{get\_alarm\_enable}, of type \texttt{uint8\_t} \\
+        Level & parameter \texttt{lv}, from 0 to \texttt{MAX\_LEVEL} & external input, read
+            with \texttt{get\_level}, of type \texttt{uint16\_t} \\
+        Alarm & variable \texttt{alarm}, of type \texttt{BOOL} & local output
+            \texttt{alarm\_lamp}, of type \texttt{uint8\_t}, with the values \texttt{IO\_ON}
+            and \texttt{IO\_OFF} \\
+        Status & variable \texttt{status}, of type \texttt{NAT} & external output
+            \texttt{alarm\_status}, of type \texttt{uint16\_t} \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+\textcolor{blue}{The main change is in the operation that computes the alarm. Instead of
+receiving parameters, the implementation of \texttt{user\_logic}, presented in
+Listing~\ref{lst:alarm-rio-user-logic}, reads the switch and the level
+at the beginning of each cycle, through the operations \texttt{get\_alarm\_enable} and
+\texttt{get\_level} of the component \texttt{inputs}, generated by the platform. The rest of the computation is the same as in
+\texttt{sample}, with the same local operation \texttt{hysteresis}, both explained in
+Sections~\ref{subsec:b-machines} and~\ref{subsec:b-refinement}.}
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=B, label={lst:alarm-rio-user-logic},
+    caption={\textcolor{blue}{Operation \texttt{user\_logic}, in the implementation
+    \texttt{logic\_i} of the alarm project with remote I/O.}}]
+user_logic =
+BEGIN
+    enable_in <-- get_alarm_enable;
+    level_in <-- get_level;
+    IF enable_in = IO_ON THEN
+        alarm_lamp <-- hysteresis(level_in, alarm_lamp);
+        IF alarm_lamp = IO_ON THEN
+            alarm_status := STATUS_ALARM
+        ELSE
+            alarm_status := STATUS_NORMAL
+        END
+    ELSE
+        alarm_lamp := IO_OFF;
+        alarm_status := STATUS_DISARMED
+    END
+END
+\end{lstlisting}
+\end{minipage}
+
+\textcolor{blue}{Figure~\ref{fig:alarm-rio-status-table} shows the status table of the project.
+Unlike that of Figure~\ref{fig:status-table}, it does not only contain the components written by
+the developer, but also all the components generated by the platform.}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=.75\textwidth]{Imagens/alarm/alarm-rio-status-table.png}
+    \caption[Status table of the alarm project with remote I/O.]{\textcolor{blue}{Status table
+        of the alarm project with remote I/O. All of its components are fully proved, with 99
+        proof obligations in total.}}
+    \label{fig:alarm-rio-status-table}
+\end{figure}
+
+\textcolor{blue}{To run the project, the level has to be produced and the status consumed by a
+device. CSSP-RIO provides a generic one, the \emph{operator panel}, which reads the configuration
+of a project and shows one row per external input or output, with its register and its current
+value. The panel can also take the role of producer of an input, and send to it the values typed
+by the user. The project then runs with the three kinds of processes of
+Figure~\ref{fig:cssp-rio-architecture}, namely the simulator, the network adapter and, as the only
+device, the operator panel.}
+
+\textcolor{blue}{When the project starts, the switch is off and the level is 0, as in
+Figure~\ref{fig:alarm-rio-start}. Since the switch is off, the lamp is off and the status
+published is 0, the code of \texttt{STATUS\_DISARMED}, whatever the level.}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=.75\textwidth]{Imagens/alarm/alarm-rio-emulator-start.png}\\[2pt]
+    {\small \textcolor{blue}{(a) The simulator, with \texttt{alarm\_enable} (I1) off and
+    \texttt{alarm\_lamp} (O1) off}}
+
+    \vspace{0.4cm}
+
+    \includegraphics[width=.75\textwidth]{Imagens/alarm/alarm-rio-operator-panel-start.png}\\[2pt]
+    {\small \textcolor{blue}{(b) The operator panel, with the level and the status at 0}}
+    \caption[The alarm project with remote I/O, when it starts.]{\textcolor{blue}{The alarm
+        project with remote I/O, when it starts.}}
+    \label{fig:alarm-rio-start}
+\end{figure}
+
+\textcolor{blue}{The switch is then turned on in the simulator, and a level of 850 is sent from
+the panel, as in Figure~\ref{fig:alarm-rio-run}. Since the level is above \texttt{HIGH}, the lamp
+is lit, and the status published is 2, the code of \texttt{STATUS\_ALARM}.}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=.75\textwidth]{Imagens/alarm/alarm-rio-emulator.png}\\[2pt]
+    {\small \textcolor{blue}{(a) The simulator, with \texttt{alarm\_enable} (I1) on and
+    \texttt{alarm\_lamp} (O1) lit}}
+
+    \vspace{0.4cm}
+
+    \includegraphics[width=.75\textwidth]{Imagens/alarm/alarm-rio-operator-panel.png}\\[2pt]
+    {\small \textcolor{blue}{(b) The operator panel, with the level and the status}}
+    \caption[The alarm project running with remote I/O.]{\textcolor{blue}{The alarm project
+        running with remote I/O, with a level of 850.}}
+    \label{fig:alarm-rio-run}
+\end{figure}
