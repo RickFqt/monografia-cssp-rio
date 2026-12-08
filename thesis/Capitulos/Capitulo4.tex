@@ -8,9 +8,9 @@
 \textcolor{red}{MARCEL:Crie um repositório público no git contendo todos os artefatos (descrição, modelo B, código fonte C, código fonte pyhton, README, etc), separados em pastas, um para cada exemplo, de todos os exemplos a serem apresentados. Referencie este repositório aqui.}
 
 All the case studies presented in this chapter were developed and executed in the SK0 simulator
-(Section~\ref{subsec:cssp-simulator}), without the physical board. \textcolor{blue}{The artifacts
-of each case study, such as its B models, its device programs and its I/O configuration, are
-available in a public repository~\cite{monografiarepo}, in one folder per case study.}
+(Section~\ref{subsec:cssp-simulator}), without the physical board. \textcolor{blue}{The case studies
+are examples of CSSP-RIO, and their artifacts, such as their B models, their device programs and
+their I/O configurations, are available in its repository~\cite{cssprio}.}
 
 \section{Detecting an altered frame on a remote link (\texttt{xor\_link})}
 \label{sec:exemplo-xor-link}
@@ -395,10 +395,11 @@ word published before the cycle, and \texttt{accepted\_hi} the high word publish
 
 Finally, the behavior of the reject counter is specified by three complementary clauses:
 \begin{itemize}
-    \item \textcolor{blue}{whenever the link is enabled, the fault lamp is on and at least one
-        of the five inputs has changed since the previous cycle, the counter is incremented by
-        exactly one, unless it is already at \texttt{MAX\_UINT16} (65535), in which case it
-        stays at that value instead of wrapping around to zero;}
+    \item Whenever the link is enabled, the fault lamp is on and at least one of the five inputs
+        has changed since the previous cycle, the counter is incremented by exactly one. When it
+        is already at \texttt{MAX\_UINT16} (65535), it stays at that value, saturating instead of
+        wrapping around to zero. The two alternatives of the disjunction are mutually exclusive,
+        so that, for each previous value of the counter, the new value is determined.
 
         \begin{Bsnippet}
 (
@@ -421,16 +422,16 @@ Finally, the behavior of the reject counter is specified by three complementary 
 )
         \end{Bsnippet}
 
-    \item \textcolor{blue}{whenever \texttt{enable\_link} is off, the counter is reset to
-        \texttt{0}, regardless of what happens on the other inputs;}
+    \item Whenever \texttt{enable\_link} is off, the counter is reset to \texttt{0},
+        regardless of what happens on the other inputs.
 
     \begin{Bsnippet}
 enable_link = IO_OFF => reject_count = 0
     \end{Bsnippet}
 
-    \item \textcolor{blue}{if the link is enabled but there is no new rejected frame to count,
-        the counter keeps exactly the value it had in the previous cycle, the increment condition
-        being the same as in the first clause and omitted here for brevity.}
+    \item If the link is enabled but there is no new rejected frame to count, the counter keeps
+        exactly the value it had in the previous cycle. The increment condition is the same as
+        in the first clause, omitted here for brevity.
     \begin{Bsnippet}
 (
     not( /* increment condition */ ) &
@@ -440,9 +441,6 @@ enable_link = IO_OFF => reject_count = 0
 reject_count$0 = reject_count
         \end{Bsnippet}
 \end{itemize}
-
-\textcolor{blue}{The two alternatives of the disjunction in the first clause are mutually
-exclusive, so that, for each previous value of the counter, the new value is determined.}
 
 \subsubsection{Logic implementation}
 \label{subsubsec:xor-link-implementacao}
@@ -1206,8 +1204,6 @@ variables:
 (motor_cmd /= MOTOR_STOP => motion_elapsed <= T_MOVE_MS)                   // P6
 \end{Bsnippet}
 
-Each line of this predicate states one property:
-
 \begin{itemize}
     \item P1:~the motor is only commanded while the door is reported closed;
     \item P2:~while the controller is disabled, it commands neither the motor nor the door;
@@ -1486,7 +1482,7 @@ END
 
 In the code, each line in which \texttt{proposed} becomes \texttt{MOTOR\_STOP}
 is marked with the property that the proposal would otherwise break. The motor is therefore
-stopped:
+stopped
 
 \begin{itemize}
     \item when the door is not reported closed, to preserve P1;
@@ -1705,8 +1701,6 @@ lamp words.
 (T_LINK_MS <= link_bad_ms => mode = MODE_DEGRADED) &                     // P7
 ((mode = MODE_DEGRADED & aligned_in = IO_ON) => motor_cmd = MOTOR_STOP)  // P8
 \end{Bsnippet}
-
-Each line of this predicate states one property:
 
 \begin{itemize}
     \item P7:~once the link has been failing for \texttt{T\_LINK\_MS}, the controller is in the

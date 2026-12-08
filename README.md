@@ -7,7 +7,7 @@ for the CLEARSY Safety Platform (CSSP), using CSSP-RIO, its remote I/O extension
 
 ```
 thesis/      the monograph, in LaTeX (abnTeX class)
-examples/    B models written for the text of the monograph
+examples/    one folder per example of the monograph, each with its README
 ```
 
 ### `thesis/`
@@ -30,40 +30,27 @@ On Overleaf, set `thesis/Monografia.tex` as the main document.
 
 ```
 examples/
-├── background/    models illustrating the background chapter (chapter 2)
-│   ├── alarm/       the level alarm in plain B
-│   └── alarm_rio/   the same alarm as a CSSP project with remote I/O
-├── xor_link/      material of the xor_link case study (chapter 4)
-└── lift/          material of the lift case study (chapter 4)
+├── background/      models illustrating the background chapter (chapter 2)
+│   ├── alarm/         the level alarm in B (section 2.2)
+│   └── alarm_rio/     the same alarm as a CSSP project with remote I/O (section 2.5.1)
+├── xor_link/        case study: detecting an altered frame on a remote link (section 4.1)
+├── lift/            case study: a lift controller (section 4.2)
+└── interlocking/    case study: a railway interlocking (chapter 4)
 ```
 
-`examples/xor_link/` and `examples/lift/` hold the I/O maps of each case study, drawn by CSSP-RIO
-from its configuration. They show the register of each external input and output, which the
-figures of the monograph, grouped by function, leave out. The models themselves are described in
-[Case studies](#case-studies).
+The two examples of `background/` were written for chapter 2, and their B components are kept
+here, with the instructions to prove and run them.
 
-`examples/background/` holds small models used to illustrate chapter 2. They are not case
-studies.
-
-| Folder | Content |
-|---|---|
-| `alarm/` | A level alarm with hysteresis, an arming switch and a status (disarmed, normal or alarm), in plain B: `alarm_ctx` and `alarm_logic`, each with its implementation. To use it, create an Atelier B project and add the four components. |
-| `alarm_rio/` | The same alarm as a CSSP project with remote I/O. `io_config.json` declares one input and one output of each kind: the arming switch (`alarm_enable`) as a local input, the level as an external input, the alarm lamp as a local output and the alarm status (`alarm_status`, disarmed, normal or alarm) as an external output. The four components written by the developer (`user_ctx`, `logic` and their implementations) are given; the others are generated. `io_map.svg` is the I/O map drawn when the project is created. See below. |
-
-To build `alarm_rio`, from a clone of CSSP-RIO, create the project from the configuration, then
-replace the four generated components by those of this folder:
-
-```
-tools\new_project.cmd --name alarm_rio --io-config <path to examples\background\alarm_rio\io_config.json>
-```
+The three case studies are examples of CSSP-RIO. Their material (B projects, device programs and
+I/O configurations) is kept in the CSSP-RIO repository, so that a single version of each model
+exists, and is not copied here. Each folder describes its case study and will link to it once it
+is published.
 
 ## Case studies
 
 CSSP-RIO is publicly available at
 <https://github.com/CLEARSY/CSSP-RIO-Early-Access>.
 
-The case studies of chapter 4 (`xor_link`, `lift` and the railway interlocking) are developed as
-examples of CSSP-RIO and are not copied here, so that a single version of each model exists. They
-are not yet in the public repository. Once published, each one will be under `examples/`, with its
-own README and its B project archived as a `.arc` file, and the version of CSSP-RIO that matches
-the text of the monograph will be recorded here.
+The case studies are not yet published there. Once they are, the link to each one will be added
+to its folder under `examples/`, and the version of CSSP-RIO that matches the text of the
+monograph will be recorded here.
