@@ -275,7 +275,7 @@ FUNCTION {no.space} { { "" } swap$ }
 FUNCTION {space.word} { " " swap$ * " " * }
 
 FUNCTION {bbl.and}
-{ abnt.and.type #0 = {" e "} 'skip$ if$
+{ abnt.and.type #0 = {" and "} 'skip$ if$
   abnt.and.type #1 = {" \& "} 'skip$ if$}
 FUNCTION {bbl.chapter} { "cap." }
 FUNCTION {bbl.colon} {": "}

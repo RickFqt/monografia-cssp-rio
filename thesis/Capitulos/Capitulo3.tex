@@ -1,2 +1,52 @@
 % Capítulo 3
 \chapter{Related Work}
+\label{chap:related-work}
+
+\section{Formal verification of PLC software}
+\label{sec:rw-plc-verification}
+
+Formal verification of software is commonly carried out by two families of methods, theorem
+proving and model checking \cite{ovatman2016}. The B method of Section~\ref{sec:b-method} belongs
+to the first, since the correctness of a model is established by proving its proof obligations.
+In model checking, the system is represented by a model, and a property is checked by
+systematically exploring all the states that the model can reach. Since every possible scenario
+is considered, the property is guaranteed, as long as the model correctly represents the system
+\cite{ovatman2016}.
+
+Model checking has been widely applied to the software of PLCs. \citeonline{ovatman2016} survey
+these works, which translate a PLC program, written in one of the languages of the IEC~61131-3
+standard, such as Ladder Diagram or Function Block Diagram, into the input language of a model
+checker. The main difficulty they identify is the explosion of the state space. The models
+obtained from real programs have too many states to be explored, and have to be reduced, either by
+abstractions, often applied by hand, or by translating only part of the language.
+
+\citeonline{darvas2016} apply this approach to safety PLCs, the PLCs certified for safety-critical
+applications. The authors extend PLCverif, a model checking tool developed at
+CERN, to the languages these PLCs allow. The model obtained from the program is first reduced, and
+then verified in two ways, which complement each other. In the first, each requirement is written
+from predefined patterns and checked separately. In the second, the formal specification of the
+whole behavior of the program is written, and the model checker verifies that the program and the
+specification always produce the same outputs for the same inputs.
+
+The approach was applied to the safety logic of the SM18 test facility at CERN, where
+superconducting magnets are tested, a program of about 9500 instructions. Its 24 requirements were
+verified in about 43 minutes, and its equivalence with the specification in about 10 minutes.
+Fourteen problems were found before the program was tested on site, five of which could have led to
+dangerous situations. Twelve of them were found by the first verification, and the two others only
+by the second. Of the ten problems related to functionality or safety, the authors estimate
+that six could not have been found by the tests usually performed, which are not exhaustive.
+
+This work differs from theirs in when and how correctness is addressed. In their approach,
+verification is applied to a program already written, with the aim of finding faults, and the
+authors state that proving the correctness of the program is not their goal. In this work, the
+program is built by refinement from a specification, and every step is proved. The properties of
+the invariant hold for all reachable states, without these states being explored one by one,
+which avoids the explosion of the state space, at the cost of the effort required by the proofs.
+On the other hand, their verification applies to the code executed by the PLC, while in B the
+proof stops at the implementation, and the translation into C and its compilation remain outside
+of it. On the board of the CSSP, this gap is covered by the two binaries produced by different
+toolchains (Section~\ref{subsec:cssp-architecture}), but not in the simulator used in this work,
+which only executes one of them. Finally,
+their pattern-based approach does not require a complete formal specification, which, as the
+authors note, rarely exists and is difficult to build, whereas the B method requires one from the
+start.
