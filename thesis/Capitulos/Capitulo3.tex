@@ -36,17 +36,69 @@ dangerous situations. Twelve of them were found by the first verification, and t
 by the second. Of the ten problems related to functionality or safety, the authors estimate
 that six could not have been found by the tests usually performed, which are not exhaustive.
 
-This work differs from theirs in when and how correctness is addressed. In their approach,
-verification is applied to a program already written, with the aim of finding faults, and the
-authors state that proving the correctness of the program is not their goal. In this work, the
+The B method differs from their approach in when and how
+correctness is addressed. In their approach, verification is applied to a program already written, with the aim of finding faults, and the
+authors state that proving the correctness of the program is not their goal. In the B method, the
 program is built by refinement from a specification, and every step is proved. The properties of
 the invariant hold for all reachable states, without these states being explored one by one,
 which avoids the explosion of the state space, at the cost of the effort required by the proofs.
 On the other hand, their verification applies to the code executed by the PLC, while in B the
 proof stops at the implementation, and the translation into C and its compilation remain outside
 of it. On the board of the CSSP, this gap is covered by the two binaries produced by different
-toolchains (Section~\ref{subsec:cssp-architecture}), but not in the simulator used in this work,
-which only executes one of them. Finally,
+toolchains (Section~\ref{subsec:cssp-architecture}), but not in its simulator,
+which only runs one of them. Finally,
 their pattern-based approach does not require a complete formal specification, which, as the
 authors note, rarely exists and is difficult to build, whereas the B method requires one from the
 start.
+
+\section{Formal development of control software}
+\label{sec:rw-formal-development}
+
+The works of Section~\ref{sec:rw-plc-verification} verify a program after it has been written.
+Other approaches use formal methods during the development itself, with the aim of producing code
+that can be trusted. They differ in the formal method they rely on, and in what justifies the trust
+placed in the code. Three of them are presented here, each based on a
+different kind of method.
+
+SCADE \cite{berry2007} is a toolset for the design of embedded control software, used in avionics,
+railway, automotive and industrial applications. Its specifications are written as block diagrams
+and hierarchical state machines, based on the synchronous language Lustre. The specification is
+executable, and is validated by simulation and by model checking of properties written in the
+language itself. The C code is produced by the KCG compiler, a code generator qualified at the highest
+level of avionics certification. The code is considered correct with respect to the specification
+because the generator itself is qualified with the same process as the application, which removes
+the need for unit testing of the generated code.
+
+SPARK \cite{chapman2014} is a programming language with its own verification tools. Like the B
+method, it relies on theorem proving, but the proofs apply directly to the program, and not to an
+abstract specification that is refined until the code is reached. The program is annotated with
+contracts, such as preconditions, postconditions and loop invariants. From the program and its
+contracts, the tools
+generate verification conditions, which state that the program satisfies its contracts and that it
+is free from run-time errors, such as overflows and divisions by zero. They are proved by an
+automatic prover, and those it cannot prove are proved interactively. Over twenty years of
+industrial use, the proportion of conditions proved automatically rose from 75.5\% in SHOLIS, a
+SIL4 system for the safe operation of helicopters on ships, to 98.76\% in iFACTS, an air traffic
+control system of about 250,000 logical lines of code, in which the proof covers the absence of run-time errors
+but not functional correctness. The authors acknowledge that SPARK and its proof
+tools remain a challenge for many customers, who often perceive the barrier to their adoption as too
+high.
+
+Event-B \cite{edmunds2012} was developed by Jean-Raymond Abrial, who also introduced the B method,
+and is used to model discrete systems. It also relies on invariants and on proved refinement, but
+the state of its machines evolves through events, each of which may occur whenever a condition on
+the state, its guard, holds. The automatic generation of code for embedded control systems made of
+several tasks was absent from the approach. Tasking Event-B is an extension that fills this gap,
+with annotations that guide the generation of concurrent programs, which B0, in the B method, does
+not support. The correctness of the generated
+code is not formally addressed. The authors compare this step with the one from B0 to code in the B
+method, which is also verified by inspection rather than by formal proof \cite{edmunds2011}.
+
+The B method shares with Event-B the use of an abstract specification and of proved refinement,
+which allow the safety properties to be stated on a simple model, such as the invariant of the
+alarm in Section~\ref{subsec:b-machines}, and kept down to the implementation. The
+translation of B0 into C and its compilation are not proved. SCADE addresses the translation by
+qualifying its code generator. SPARK has no such translation, since the proofs apply to the source
+program itself, but the compilation of this program also remains outside of them. In the CSSP, both
+steps are covered by the two binaries produced by different toolchains, which, as noted in
+Section~\ref{sec:rw-plc-verification}, does not apply to its simulator.
