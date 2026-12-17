@@ -1,8 +1,37 @@
 % Introdução
 \chapter{Introduction}
 
-A introdução é a parte inicial do texto e que possibilita uma visão geral de todo o trabalho, devendo constar a delimitação do assunto tratado, objetivos da pesquisa, motivação para o desenvolvimento da mesma e outros elementos necessários para situar o tema do trabalho.
+Many systems on which people depend every day, such as trains, aircraft and elevators, can cause
+loss of life or severe damage when they fail. These are the so-called safety-critical systems, and they are increasingly controlled by software. An error in this software may
+have the same consequences as the failure of a physical component, which makes its correctness a
+matter of safety.
 
-\section{Organização do trabalho}
+Formal methods are often used in the development of such systems. They rely on mathematical proofs
+to guarantee that a system behaves correctly with respect to its specification. One of them is the B
+method, in which software is developed from a specification through successive steps, each of them
+proved. It was used, for example, to develop the safety-critical software of the first driverless
+metro in Paris \cite{behm1999}.
 
-Nesta seção deve ser apresentado como está organizado o trabalho, sendo descrito, portanto, do que trata cada capítulo.
+The CLEARSY Safety Platform (CSSP) executes applications developed in B on an electronic board whose architecture is designed to detect
+its own failures \cite{lecomte2020}. A version for education and prototyping, the starter kit SK0, is
+accompanied by a simulator, in which an application can be run without the board.
+
+SK0 only has three inputs and two outputs, each of them with two possible values. This is enough to
+learn the method, but not to build examples that resemble a real system. CSSP-RIO, an extension published in 2026, removes this limit by
+adding to the simulator remote inputs and outputs, which are exchanged with external programs. Only a few
+examples are distributed with it, and they do not yet cover the variety of systems that could be
+modeled with the extension.
+
+This work proposes to help fill this gap with case studies that use the remote I/O extension of the CSSP.
+In each of them, a safety application will be specified, implemented and proved in B, and executed
+in communication with virtual devices that represent the system under control. The case studies are
+expected to show how applications of this kind can be developed.
+
+\section{Organization of the document}
+\label{sec:organization}
+
+The remainder of this document is organized as follows. Chapter~\ref{chap:background} presents the
+theoretical background, with the B method and the CLEARSY Safety Platform, including its remote I/O
+extension. Chapter~\ref{chap:related-work} discusses the related work, which covers the formal
+verification of PLC software and other approaches to the formal development of control software.
+Finally, Chapter~\ref{chap:proposal} presents the proposal of this work.

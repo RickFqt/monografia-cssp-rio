@@ -1,0 +1,80 @@
+% Proposta de TCC
+% \orientacao{texto}: o que escrever numa parte ainda vazia. Apagar antes da entrega.
+\providecommand{\orientacao}[1]{{\itshape\color{black!55}[#1]}}
+
+\chapter{Proposal}
+\label{chap:proposal}
+
+This chapter presents the proposal of this work. It states its
+objectives, and describes the case studies to be developed and the methodology followed in each of
+them.
+
+\section{Objectives}
+\label{sec:proposal-objectives}
+
+The general objective of this work is to develop case studies of safety applications that use the
+remote I/O extension of the CSSP, from their specification in B to their execution with virtual
+devices. Its specific objectives are to:
+
+\begin{itemize}
+    \item model systems with different characteristics in B, and prove their safety properties;
+    \item develop the virtual devices that interact with the models through the remote inputs and
+        outputs;
+    \item execute the case studies in the simulator of the platform, and validate their behavior;
+    \item identify, from the case studies, the possibilities and the limits of the extension;
+    \item make the case studies available as examples of CSSP-RIO.
+\end{itemize}
+
+\section{Case studies}
+\label{sec:proposal-case-studies}
+
+The case studies will model systems of different kinds and sizes, such as a remote link whose data may
+be altered, a lift controller and a railway interlocking, among others. They will be chosen so that,
+together, they explore different aspects of the development of safety applications with remote inputs
+and outputs, such as the detection of errors in the data received, the control of a physical system
+represented by virtual devices, and the development of larger models.
+
+\section{Methodology}
+\label{sec:proposal-methodology}
+
+Each case study is designed as a whole, made of a B model and of the devices that interact with it.
+The decisions that concern safety are always taken by the model, and the devices only produce its
+inputs and consume its outputs. The development of a case study follows five steps:
+
+\begin{enumerate}
+    \item \emph{definition}, in which the system is chosen, together with its inputs and outputs, the
+        devices that represent it and the safety properties the model must guarantee;
+    \item \emph{connection}, in which the project is created and the exchange of values between the
+        model and the devices is tested, before the behavior of the model is developed;
+    \item \emph{modeling}, in which the safety properties are stated in the specification, and the
+        implementation is developed until the model behaves as intended with the devices;
+    \item \emph{proof}, in which the proof obligations of the model are discharged;
+    \item \emph{validation}, in which the proved model is executed with the devices, in
+        scenarios that exercise its expected behavior and its safety properties.
+\end{enumerate}
+
+These steps are not strictly sequential, since a problem found during the proof or the validation may
+require the specification or the implementation to be revised.
+
+% Cronograma, caso seja exigido. Descomentar e preencher.
+% \section{Schedule}
+% \label{sec:proposal-schedule}
+%
+% \orientacao{Preencher as atividades e marcar os meses com \$\textbackslash bullet\$.}
+%
+% \begin{table}[H]
+%     \centering
+%     \caption{Schedule of the activities.}
+%     \label{tab:proposal-schedule}
+%     {\linespread{1}\selectfont
+%     \renewcommand{\arraystretch}{1.3}
+%     \begin{tabular}{lcccccc}
+%         \toprule
+%         Activity & M1 & M2 & M3 & M4 & M5 & M6 \\
+%         \midrule
+%         Activity 1 & & & & & & \\
+%         Activity 2 & & & & & & \\
+%         Activity 3 & & & & & & \\
+%         \bottomrule
+%     \end{tabular}}
+% \end{table}
